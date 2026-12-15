@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { conditionLabel } from '#shared/utils/conditions'
-import { groupHoursByDay, upcomingHours } from '#shared/utils/forecast'
+import type { SunEventKind } from '#shared/utils/forecast'
+import { groupHoursByDay, upcomingHours, withSunEvents } from '#shared/utils/forecast'
 import { formatLocationName } from '#shared/utils/location'
 import { formatLongDate, relativeDayLabel } from '#shared/utils/time'
 
@@ -13,7 +14,16 @@ const format = useWeatherFormat()
 const timezone = computed(() => data.value?.forecast.timezone ?? 'UTC')
 const hours = computed(() => data.value ? upcomingHours(data.value.forecast.hourly, now.value, 240) : [])
 const chartHours = computed(() => hours.value.slice(0, 48))
-const days = computed(() => groupHoursByDay(hours.value, timezone.value))
+const days = computed(() => {
+  const daily = data.value?.forecast.daily ?? []
+  return groupHoursByDay(hours.value, timezone.value)
+    .map(day => ({ ...day, rows: withSunEvents(day.hours, daily) }))
+})
+
+const SUN_EVENTS: Record<SunEventKind, { label: string, icon: string }> = {
+  sunrise: { label: 'Sunrise', icon: 'i-meteocons-sunrise-fill' },
+  sunset: { label: 'Sunset', icon: 'i-meteocons-sunset-fill' }
+}
 
 useSeoMeta({
   title: () => data.value ? `${formatLocationName(data.value.location)} hourly forecast` : 'Hourly forecast',
@@ -100,51 +110,79 @@ useSeoMeta({
               </tr>
             </thead>
             <tbody class="divide-y divide-default tabular-nums">
-              <tr
-                v-for="hour in day.hours"
-                :key="hour.time"
+              <template
+                v-for="row in day.rows"
+                :key="`${row.kind}-${row.time}`"
               >
-                <th
-                  scope="row"
-                  class="py-2 ps-5 pe-2 text-start font-medium whitespace-nowrap text-highlighted sm:ps-7"
+                <tr v-if="row.kind === 'hour'">
+                  <th
+                    scope="row"
+                    class="py-2 ps-5 pe-2 text-start font-medium whitespace-nowrap text-highlighted sm:ps-7"
+                  >
+                    {{ format.hour(row.hour.time, timezone) }}
+                  </th>
+                  <td class="p-2">
+                    <span class="flex items-center gap-2">
+                      <WeatherIcon
+                        :condition="row.hour.condition"
+                        :is-day="row.hour.isDay"
+                        decorative
+                        class="size-7"
+                      />
+                      <span class="text-default">{{ conditionLabel(row.hour.condition, row.hour.isDay) }}</span>
+                    </span>
+                  </td>
+                  <td class="p-2 text-end font-display text-base font-semibold text-highlighted">
+                    {{ format.temperature(row.hour.temperature) }}
+                  </td>
+                  <td class="hidden p-2 text-end text-muted sm:table-cell">
+                    {{ format.temperature(row.hour.apparentTemperature) }}
+                  </td>
+                  <td class="p-2 text-end whitespace-nowrap">
+                    <span :class="(row.hour.precipitationProbability ?? 0) >= 20 ? 'font-semibold text-cool' : 'text-muted'">{{ format.percent(row.hour.precipitationProbability) }}</span>
+                    <span
+                      v-if="(row.hour.precipitation ?? 0) > 0"
+                      class="ms-1 hidden text-xs text-muted sm:inline"
+                    >{{ format.precipitation(row.hour.precipitation) }}</span>
+                  </td>
+                  <td class="py-2 ps-2 pe-5 text-end whitespace-nowrap text-default md:pe-2">
+                    {{ format.wind(row.hour.windSpeed, false) }}
+                    <span class="text-xs text-muted">{{ format.labels.value.wind }} {{ format.direction(row.hour.windDirection) }}</span>
+                  </td>
+                  <td class="hidden py-2 ps-2 pe-7 text-end text-muted md:table-cell lg:pe-2">
+                    {{ format.percent(row.hour.humidity) }}
+                  </td>
+                  <td class="hidden py-2 ps-2 pe-7 text-end text-muted lg:table-cell">
+                    {{ row.hour.uvIndex === null ? '—' : Math.round(row.hour.uvIndex) }}
+                  </td>
+                </tr>
+                <tr
+                  v-else
+                  class="bg-elevated/40"
                 >
-                  {{ format.hour(hour.time, timezone) }}
-                </th>
-                <td class="p-2">
-                  <span class="flex items-center gap-2">
-                    <WeatherIcon
-                      :condition="hour.condition"
-                      :is-day="hour.isDay"
-                      decorative
-                      class="size-7"
-                    />
-                    <span class="text-default">{{ conditionLabel(hour.condition, hour.isDay) }}</span>
-                  </span>
-                </td>
-                <td class="p-2 text-end font-display text-base font-semibold text-highlighted">
-                  {{ format.temperature(hour.temperature) }}
-                </td>
-                <td class="hidden p-2 text-end text-muted sm:table-cell">
-                  {{ format.temperature(hour.apparentTemperature) }}
-                </td>
-                <td class="p-2 text-end whitespace-nowrap">
-                  <span :class="(hour.precipitationProbability ?? 0) >= 20 ? 'font-semibold text-cool' : 'text-muted'">{{ format.percent(hour.precipitationProbability) }}</span>
-                  <span
-                    v-if="(hour.precipitation ?? 0) > 0"
-                    class="ms-1 hidden text-xs text-muted sm:inline"
-                  >{{ format.precipitation(hour.precipitation) }}</span>
-                </td>
-                <td class="py-2 ps-2 pe-5 text-end whitespace-nowrap text-default md:pe-2">
-                  {{ format.wind(hour.windSpeed, false) }}
-                  <span class="text-xs text-muted">{{ format.labels.value.wind }} {{ format.direction(hour.windDirection) }}</span>
-                </td>
-                <td class="hidden py-2 ps-2 pe-7 text-end text-muted md:table-cell lg:pe-2">
-                  {{ format.percent(hour.humidity) }}
-                </td>
-                <td class="hidden py-2 ps-2 pe-7 text-end text-muted lg:table-cell">
-                  {{ hour.uvIndex === null ? '—' : Math.round(hour.uvIndex) }}
-                </td>
-              </tr>
+                  <td
+                    colspan="2"
+                    class="py-2 ps-5 pe-2 sm:ps-7"
+                  >
+                    <span class="flex items-center gap-2">
+                      <span class="min-w-12 font-medium whitespace-nowrap text-highlighted sm:w-21">{{ format.time(row.time, timezone) }}</span>
+                      <UIcon
+                        :name="SUN_EVENTS[row.kind].icon"
+                        aria-hidden="true"
+                        class="size-7 shrink-0 drop-shadow-xs dark:drop-shadow-none"
+                      />
+                      <span class="font-medium text-warm">{{ SUN_EVENTS[row.kind].label }}</span>
+                    </span>
+                  </td>
+                  <!-- Empty cells mirror the hour rows so the row keeps its full width at every breakpoint. -->
+                  <td />
+                  <td class="hidden sm:table-cell" />
+                  <td />
+                  <td />
+                  <td class="hidden md:table-cell" />
+                  <td class="hidden lg:table-cell" />
+                </tr>
+              </template>
             </tbody>
           </table>
         </div>

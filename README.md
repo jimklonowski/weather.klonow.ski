@@ -22,8 +22,9 @@ account.
 
 - **Today**: current conditions, the next 24 hours, a 10-day outlook, and tiles for wind, humidity,
   precipitation, visibility, pressure, UV, sun and air quality.
-- **Hourly**: 10 days hour by hour, grouped by the location's own calendar days, with a 48-hour chart
-  of temperature and chance of precipitation.
+- **Hourly**: 10 days hour by hour, grouped by the location's own calendar days, with sunrise and
+  sunset marked between the hours they fall in, and a 48-hour chart of temperature and chance of
+  precipitation.
 - **10 Day**: one row per day, each expanding to feels-like range, precipitation, wind, UV, sunrise and
   sunset.
 - **Radar**: an observed NEXRAD loop for the contiguous United States on a vector map, and, as a

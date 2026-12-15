@@ -88,7 +88,7 @@ only checked by lint, types and unit tests are marked `[~]` with a note.
 - [x] Cloudflare Workers build (`wrangler.jsonc`, KV cache, rate limiting), run locally in the Workers runtime
 - [x] Local HTTPS development on a custom hostname
 - [x] README: setup, configuration, deployment, attribution
-- [ ] First deploy
+- [x] First deploy
 - [ ] Custom domain attached to the Worker
 - [ ] `NUXT_UPSTREAM_USER_AGENT` set on the Worker (`/api/health` reports `upstreamIdentified`)
 

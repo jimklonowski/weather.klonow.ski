@@ -44,6 +44,54 @@ export function groupHoursByDay(hourly: HourlyForecast[], timeZone: string): Hou
   return groups
 }
 
+export type SunEventKind = 'sunrise' | 'sunset'
+
+/** One row of an hourly table: a forecast step, or a sunrise or sunset that falls among them. */
+export type HourlyRow
+  = | { kind: 'hour', time: string, hour: HourlyForecast }
+    | { kind: SunEventKind, time: string }
+
+/**
+ * A run of hourly steps with the sunrises and sunsets inside its span slotted in by time.
+ *
+ * An event sits after the step whose hour contains it (7:13 goes between 7:00 and 8:00). Events
+ * outside the span are left out, so a sunrise that has already passed does not lead a table that
+ * starts mid-morning. They are matched by instant, not by `DailyForecast.date`, so it does not
+ * matter which daily entry carries them.
+ */
+export function withSunEvents(hours: HourlyForecast[], daily: DailyForecast[]): HourlyRow[] {
+  const first = hours[0]
+  const last = hours[hours.length - 1]
+  if (!first || !last) return []
+
+  const from = new Date(first.time).getTime()
+  const until = new Date(last.time).getTime() + HOUR_MS
+  const events: { kind: SunEventKind, time: string, ms: number }[] = []
+  for (const day of daily) {
+    for (const kind of ['sunrise', 'sunset'] as const) {
+      const time = day[kind]
+      if (time === null) continue
+      const ms = new Date(time).getTime()
+      if (ms >= from && ms < until) events.push({ kind, time, ms })
+    }
+  }
+  events.sort((a, b) => a.ms - b.ms)
+
+  const rows: HourlyRow[] = []
+  let next = 0
+  for (const hour of hours) {
+    const start = new Date(hour.time).getTime()
+    for (; next < events.length && events[next]!.ms < start; next++) {
+      rows.push({ kind: events[next]!.kind, time: events[next]!.time })
+    }
+    rows.push({ kind: 'hour', time: hour.time, hour })
+  }
+  for (; next < events.length; next++) {
+    rows.push({ kind: events[next]!.kind, time: events[next]!.time })
+  }
+  return rows
+}
+
 /** The daily entry for the local calendar day that contains `now`. */
 export function findToday(daily: DailyForecast[], now: string | number | Date, timeZone: string): DailyForecast | null {
   const today = localDateKey(now, timeZone)

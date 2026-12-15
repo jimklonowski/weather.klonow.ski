@@ -10,7 +10,8 @@ import {
   temperatureExtent,
   temperatureRangeBar,
   upcomingDays,
-  upcomingHours
+  upcomingHours,
+  withSunEvents
 } from '../shared/utils/forecast'
 import { dailyStep, hourlySeries, modelConditions, stationObservation } from './fixtures/builders'
 
@@ -68,6 +69,54 @@ describe('groupHoursByDay', () => {
 
   it('returns no groups for an empty series', () => {
     expect(groupHoursByDay([], CHICAGO)).toEqual([])
+  })
+})
+
+describe('withSunEvents', () => {
+  // Chicago's local day: midnight CST is 06:00Z. Sunrise 7:10 AM, sunset 4:20 PM.
+  const day = dailyStep('2026-12-14')
+  const kinds = (rows: ReturnType<typeof withSunEvents>) => rows.map(row => row.kind === 'hour' ? row.time.slice(11, 16) : row.kind)
+
+  it('puts each event after the hour that contains it', () => {
+    const rows = withSunEvents(hourlySeries('2026-12-14T12:00:00Z', 12), [day])
+    expect(kinds(rows)).toEqual([
+      '12:00', '13:00', 'sunrise', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00', '21:00', '22:00', 'sunset', '23:00'
+    ])
+    expect(rows[2]).toEqual({ kind: 'sunrise', time: '2026-12-14T13:10:00.000Z' })
+  })
+
+  it('keeps an event on the hour with the hour it starts', () => {
+    const onTheHour = dailyStep('2026-12-14', { sunrise: '2026-12-14T13:00:00.000Z', sunset: null })
+    expect(kinds(withSunEvents(hourlySeries('2026-12-14T12:00:00Z', 3), [onTheHour]))).toEqual(['12:00', '13:00', 'sunrise', '14:00'])
+  })
+
+  it('leaves out events before the first hour or after the last', () => {
+    // 14:00Z–21:59Z: sunrise has passed, sunset is still to come but beyond the span.
+    const rows = withSunEvents(hourlySeries('2026-12-14T14:00:00Z', 8), [day])
+    expect(rows.every(row => row.kind === 'hour')).toBe(true)
+    expect(rows).toHaveLength(8)
+  })
+
+  it('shows an event in the final hour after the last step', () => {
+    expect(kinds(withSunEvents(hourlySeries('2026-12-14T21:00:00Z', 2), [day]))).toEqual(['21:00', '22:00', 'sunset'])
+  })
+
+  it('finds the events whichever daily entry carries them', () => {
+    const days = [dailyStep('2026-12-13'), day, dailyStep('2026-12-15')]
+    const rows = withSunEvents(hourlySeries('2026-12-14T06:00:00Z', 24), days)
+    expect(rows.filter(row => row.kind !== 'hour')).toEqual([
+      { kind: 'sunrise', time: '2026-12-14T13:10:00.000Z' },
+      { kind: 'sunset', time: '2026-12-14T22:20:00.000Z' }
+    ])
+  })
+
+  it('skips a sunrise or sunset the provider could not compute', () => {
+    const polarNight = dailyStep('2026-12-14', { sunrise: null, sunset: null })
+    expect(withSunEvents(hourlySeries('2026-12-14T06:00:00Z', 24), [polarNight])).toHaveLength(24)
+  })
+
+  it('returns no rows for an empty series', () => {
+    expect(withSunEvents([], [day])).toEqual([])
   })
 })
 
