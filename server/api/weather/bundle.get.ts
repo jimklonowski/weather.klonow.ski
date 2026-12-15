@@ -1,6 +1,6 @@
 import type { H3Event } from 'h3'
 import type { WeatherBundle } from '#shared/types/api'
-import type { AirQuality, AlertsResult, ObservationResult } from '#shared/types/weather'
+import type { AirQuality, AlertsResult, ObservationResult, SkyResult } from '#shared/types/weather'
 import { SOURCES } from '../../providers/sources'
 
 /** How long the page waits for an optional layer before rendering without it. */
@@ -26,7 +26,7 @@ function withBudget<T>(event: H3Event, promise: Promise<T>, fallback: T, label: 
 
 /**
  * One-request payload for a location page: the place, its forecast, and the optional layers
- * (station observation, official alerts, air quality).
+ * (station observation, official alerts, air quality, sky events).
  */
 export default defineEventHandler(async (event): Promise<WeatherBundle> => {
   const { loc } = await validateQuery(event, locationTokenQuerySchema)
@@ -47,11 +47,12 @@ export default defineEventHandler(async (event): Promise<WeatherBundle> => {
   const noAlerts: AlertsResult = { supported: true, status: 'unavailable', alerts: [], source: SOURCES.nws, fetchedAt }
 
   try {
-    const [forecast, observation, alerts, airQuality] = await Promise.all([
+    const [forecast, observation, alerts, airQuality, sky] = await Promise.all([
       getForecast(event, latitude, longitude),
       withBudget(event, getObservation(event, latitude, longitude), noObservation, 'observation'),
       withBudget(event, getAlerts(event, latitude, longitude), noAlerts, 'alerts'),
-      withBudget<AirQuality | null>(event, getAirQuality(event, latitude, longitude), null, 'air quality')
+      withBudget<AirQuality | null>(event, getAirQuality(event, latitude, longitude), null, 'air quality'),
+      withBudget<SkyResult | null>(event, getSky(event, latitude, longitude), null, 'sky')
     ])
 
     setCacheHeaders(event, 60, CACHE_TTL.alerts.maxAge)
@@ -61,7 +62,8 @@ export default defineEventHandler(async (event): Promise<WeatherBundle> => {
       forecast,
       observation,
       alerts,
-      airQuality
+      airQuality,
+      sky
     }
   } catch (error) {
     throw toApiError(error)

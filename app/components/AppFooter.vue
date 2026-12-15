@@ -3,7 +3,9 @@ const sources = [
   { label: 'Open-Meteo', to: 'https://open-meteo.com/', note: 'forecast, air quality, place search (CC BY 4.0)' },
   { label: 'NOAA National Weather Service', to: 'https://www.weather.gov/', note: 'alerts and station observations' },
   { label: 'Iowa Environmental Mesonet', to: 'https://mesonet.agron.iastate.edu/', note: 'radar imagery' },
-  { label: 'OpenFreeMap', to: 'https://openfreemap.org/', note: 'maps, © OpenMapTiles, data from OpenStreetMap' }
+  { label: 'OpenFreeMap', to: 'https://openfreemap.org/', note: 'maps, © OpenMapTiles, data from OpenStreetMap' },
+  { label: 'NOAA Space Weather Prediction Center', to: 'https://www.swpc.noaa.gov/', note: 'northern lights outlook' },
+  { label: 'CelesTrak', to: 'https://celestrak.org/', note: 'space station orbit' }
 ]
 </script>
 
@@ -55,6 +57,12 @@ const sources = [
           rel="noopener"
           class="underline-offset-2 hover:underline"
         >Meteocons</a>.
+        Sky events computed with <a
+          href="https://github.com/cosinekitty/astronomy"
+          target="_blank"
+          rel="noopener"
+          class="underline-offset-2 hover:underline"
+        >Astronomy Engine</a>.
       </p>
     </UContainer>
   </footer>

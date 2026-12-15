@@ -33,6 +33,11 @@ export const forecastResponse: OpenMeteoForecastResponse = {
     wind_direction_10m: 290,
     wind_gusts_10m: 38.2
   },
+  // 15-minute steps are labelled with the end of the period they cover.
+  minutely_15: {
+    time: [t('2026-12-14T20:45:00Z'), t('2026-12-14T21:00:00Z'), t('2026-12-14T21:15:00Z')],
+    precipitation: [0, 0.3, null]
+  },
   hourly: {
     time: [t('2026-12-14T19:00:00Z'), t('2026-12-14T20:00:00Z'), t('2026-12-14T21:00:00Z')],
     temperature_2m: [1.5, 1.2, null],
@@ -112,5 +117,10 @@ export const airQualityResponse: OpenMeteoAirQualityResponse = {
     nitrogen_dioxide: 22.5,
     sulphur_dioxide: null,
     ozone: 48
+  },
+  // The hour before "current" and one more than a day ahead are outside what is kept.
+  hourly: {
+    time: [t('2026-12-14T19:00:00Z'), t('2026-12-14T20:00:00Z'), t('2026-12-14T21:00:00Z'), t('2026-12-14T22:00:00Z'), t('2026-12-15T21:00:00Z')],
+    us_aqi: [40, 42, 55, null, 70]
   }
 }

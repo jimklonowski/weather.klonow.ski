@@ -22,6 +22,10 @@ account.
 
 - **Today**: current conditions, the next 24 hours, a 10-day outlook, and tiles for wind, humidity,
   precipitation, visibility, pressure, UV, sun and air quality.
+- **Heads up**: short plain-language notes on the Today page, read from the forecast: when rain starts
+  or stops, a sharp temperature drop, a first freeze, wind, UV, fog, poor air, a good evening to open
+  the windows. Also what is worth looking up for in the next two nights: eclipses, a full moon, meteor
+  showers, planets close together, northern lights and bright space station passes.
 - **Hourly**: 10 days hour by hour, grouped by the location's own calendar days, with sunrise and
   sunset marked between the hours they fall in, and a 48-hour chart of temperature and chance of
   precipitation.
@@ -36,8 +40,11 @@ account.
 - **Settings**: units (US or metric presets, or each unit on its own), 12 or 24 hour clock, light or
   dark theme.
 
-Two things it is careful about:
+Three things it is careful about:
 
+- **Official versus inferred.** Heads-up notes are this site's own reading of the forecast. They are
+  labelled as such, kept apart from National Weather Service alerts, and dropped when an official alert
+  already covers the same hazard.
 - **Observed versus modelled.** For US locations the current conditions come from the nearest weather
   station when it has a recent report, labelled *Observed* with the station and time. Anything the
   station did not report is filled from the forecast model and marked *est.* Everywhere else the page
@@ -45,8 +52,8 @@ Two things it is careful about:
 - **Time zones.** Every time on a page is in the location's time zone, including across daylight-saving
   changes, whatever zone the visitor or the server is in.
 
-News, air quality detail, astronomy, historical weather and forecast model comparison are planned and
-not built. The News page currently links to official NOAA sources. See
+News, air quality detail, an astronomy page, historical weather and forecast model comparison are
+planned and not built. The News page currently links to official NOAA sources. See
 [docs/FEATURE_CHECKLIST.md](docs/FEATURE_CHECKLIST.md).
 
 ## Privacy
@@ -67,6 +74,13 @@ not built. The News page currently links to official NOAA sources. See
 | [NOAA National Weather Service](https://www.weather.gov/) | Alerts and station observations (US) | Public domain |
 | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/) | NEXRAD and HRRR radar tiles | Free with credit |
 | [OpenFreeMap](https://openfreemap.org/) | Base map | © OpenMapTiles, data from OpenStreetMap contributors |
+| [NOAA Space Weather Prediction Center](https://www.swpc.noaa.gov/) | Planetary K-index forecast, for northern lights | Public domain |
+| [CelesTrak](https://celestrak.org/) | Orbital elements of the space station | Free to use |
+
+Eclipses, moon phases, meteor shower nights and planet positions are computed on the server with
+[Astronomy Engine](https://github.com/cosinekitty/astronomy) (MIT), and space station passes with
+[satellite.js](https://github.com/shashwatak/satellite-js) (MIT). Meteor shower radiants and peak dates
+follow the American Meteor Society's list of major showers.
 
 Weather icons are [Meteocons](https://github.com/basmilius/weather-icons) by Bas Milius (MIT); interface
 icons are [Lucide](https://lucide.dev/) (ISC).
@@ -92,8 +106,10 @@ Browser ── pages / components ── composables ──► /api/* (Nitro on 
 - Forecast pages are server-rendered from a single request; the map and the chart are client-only.
 - Upstream responses are cached with stale-while-revalidate, keyed on rounded coordinates so nearby
   visitors share entries. A short upstream outage shows only as an older "updated" time.
-- Station observations, alerts and air quality are optional layers: if one is slow or down, the page
-  says so and the forecast still renders.
+- Station observations, alerts, air quality and sky events are optional layers: if one is slow or down,
+  the page says so (or simply leaves that note out) and the forecast still renders.
+- Heads-up notes are a pure function of the normalized data (`shared/utils/headsup.ts`), so every rule
+  is unit-tested without a network.
 
 More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md).
 

@@ -67,6 +67,43 @@ only checked by lint, types and unit tests are marked `[~]` with a note.
 - [~] Loading, empty, error and unsupported-region states — 404 page and unsupported regions verified;
   the inline "forecast could not be loaded" card has not been triggered
 
+### Heads up
+
+Short notes on the Today page, read from the forecast and labelled as not official.
+
+- [x] Rule engine as a pure function of the normalized data (`shared/utils/headsup.ts`), worded in the
+  visitor's units and clock, one note per kind, sorted by priority
+- [x] Card on the Today page: top three notes, the rest behind "Show more" — checked at 390 px and
+  1280 px, light and dark; the expand button has not been clicked in a browser
+- [x] Rain starting and stopping, dry window, light showers; to the quarter hour where 15-minute data
+  exists — seen with live data
+- [~] Snow, freezing rain and thunderstorm notes — unit-tested; only "snow on a later day" has been seen
+  with live data
+- [x] Temperature drop and rise within the day, tomorrow against today, today against yesterday
+- [~] First freeze, heat, strong wind, very high UV, dense fog, unhealthy air, early sunset —
+  unit-tested; not all have come up at the test locations
+- [x] Wind chill — seen with live data
+- [~] Mild day, open the windows, dry weekend, large change later in the week — unit-tested; not seen
+  with live data (it is December)
+- [~] Notes dropped when an official alert covers the same hazard — unit-tested; no alert was active
+  for the test locations
+- [x] Yesterday's daily summary, 15-minute precipitation (North America and central Europe) and
+  24 hours of AQI added to the Open-Meteo adapters
+
+### Sky events
+
+- [x] `/api/weather/sky` and the `sky` layer of the page bundle, run in the Workers runtime
+- [~] Lunar and solar eclipses, full moon and supermoon, meteor showers, planet conjunctions —
+  unit-tested against known dates (2026 eclipses, December 2026 supermoon, Geminids, Perseids); none
+  fell inside the 48-hour window during testing, so their notes have not been seen on a live page
+- [x] Northern and southern lights from the NOAA Kp forecast — seen with live data
+- [x] Bright space station passes from CelesTrak elements — seen with live data; pass times have not
+  been compared against another pass predictor
+- [x] Sky notes take the cloud forecast into account
+- [x] Kp forecast or orbit unavailable: the rest of the sky layer is still returned
+
+Not built: pollen, and a one-line heads-up on each saved place on the landing page.
+
 ### Preferences
 
 - [x] Units (temperature, wind, pressure, precipitation, distance) with US / metric presets
@@ -82,6 +119,8 @@ only checked by lint, types and unit tests are marked `[~]` with a note.
 - [x] Time zones, including daylight-saving changes
 - [x] Forecast transformations
 - [x] Location tokens, condition mapping, cache freshness
+- [x] Heads-up rules (when each fires and when it stays quiet)
+- [x] Sky events, Kp forecast and orbital element normalization, space station passes
 
 ### Delivery
 
@@ -107,10 +146,12 @@ only checked by lint, types and unit tests are marked `[~]` with a note.
 ## P3 — Depth pages
 
 - [ ] Air Quality page (pollutants, hourly AQI forecast)
-- [ ] Astronomy page (sun, moon, twilight)
+- [ ] Astronomy page (sun, moon, twilight) — the sky events behind the heads-up notes are computed
+  already; there is no page for them
 - [ ] Alert detail pages with their own URLs
 - [ ] Reverse geocoding outside the US (needs an additional provider)
-- [ ] Precipitation "next hour" summary
+- [~] Precipitation "next hour" summary — the heads-up note says when rain starts or stops; there is
+  no minute-by-minute chart
 
 ## P4 — Analysis and news
 

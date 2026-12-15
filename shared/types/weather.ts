@@ -110,6 +110,12 @@ export interface ObservationResult {
   fetchedAt: string
 }
 
+/**
+ * One hourly step. Most values are instantaneous at `time`. The precipitation fields
+ * (`precipitationProbability`, `precipitation`, `snowfall`, and the precipitation part of
+ * `condition`) describe the hour *ending* at `time`: rain reported at 14:00 fell between 13:00
+ * and 14:00.
+ */
 export interface HourlyForecast {
   time: string
   condition: ConditionCode
@@ -153,6 +159,14 @@ export interface DailyForecast {
   windDirectionDominant: number | null
 }
 
+/** Precipitation over one 15-minute step from a high-resolution model. */
+export interface MinutelyPrecipitation {
+  /** End of the 15 minutes the amount fell in. */
+  time: string
+  /** Liquid-equivalent precipitation, mm. */
+  precipitation: number | null
+}
+
 export interface Forecast {
   coordinates: Coordinates
   /** IANA time zone of the forecast point. */
@@ -161,7 +175,14 @@ export interface Forecast {
   elevation: number | null
   /** Model-derived conditions for the current time step. */
   current: CurrentConditions
+  /**
+   * 15-minute precipitation for the next few hours. Empty where the provider has no model that
+   * resolves 15 minutes: values interpolated from hourly data are never passed off as such.
+   */
+  minutely: MinutelyPrecipitation[]
+  /** Starts at the beginning of the current local day. */
   hourly: HourlyForecast[]
+  /** Starts with yesterday, so "than yesterday" can be answered. */
   daily: DailyForecast[]
   source: DataSource
   /** When this server fetched the data from the provider. */
@@ -209,7 +230,106 @@ export interface AirQuality {
   nitrogenDioxide: number | null
   sulphurDioxide: number | null
   carbonMonoxide: number | null
+  /** Hourly index for the next 24 hours (instantaneous at `time`). */
+  hourly: AirQualityHour[]
   source: DataSource
+  fetchedAt: string
+}
+
+export interface AirQualityHour {
+  time: string
+  usAqi: number | null
+}
+
+/** Compass octant, for telling someone where to look. */
+export type SkyDirection = 'N' | 'NE' | 'E' | 'SE' | 'S' | 'SW' | 'W' | 'NW'
+
+interface SkyEventBase {
+  /** When to look: the best moment to be outside for it. */
+  time: string
+  /** Span during which it can be seen from the location. */
+  start: string
+  end: string
+}
+
+export interface LunarEclipseEvent extends SkyEventBase {
+  kind: 'lunar-eclipse'
+  type: 'partial' | 'total'
+  /** Totality, for a total eclipse. */
+  totalStart: string | null
+  totalEnd: string | null
+  /** Fraction of the Moon's disc inside the Earth's umbra at the peak, 0–1. */
+  obscuration: number
+}
+
+export interface SolarEclipseEvent extends SkyEventBase {
+  kind: 'solar-eclipse'
+  /** What this location sees, which may be less than the eclipse's best. */
+  type: 'partial' | 'annular' | 'total'
+  /** Fraction of the Sun's disc covered at the local peak, 0–1. Null when the Sun is down then. */
+  obscuration: number | null
+}
+
+export interface FullMoonEvent extends SkyEventBase {
+  kind: 'full-moon'
+  /** Instant of full phase. */
+  fullAt: string
+  /** Full while near its closest point to the Earth. */
+  supermoon: boolean
+}
+
+export interface MeteorShowerEvent extends SkyEventBase {
+  kind: 'meteor-shower'
+  name: string
+  /** Predicted maximum. */
+  peak: string
+  /** Zenithal hourly rate: meteors per hour under a perfectly dark sky with the radiant overhead. */
+  zenithalHourlyRate: number
+  /** Illuminated fraction of the Moon at `time` when it is above the horizon then, else 0. */
+  moonlight: number
+}
+
+export interface ConjunctionEvent extends SkyEventBase {
+  kind: 'conjunction'
+  /** Display names, brightest first. */
+  bodies: [string, string]
+  /** Angular separation at `time`, degrees. */
+  separation: number
+  direction: SkyDirection
+  when: 'evening' | 'morning'
+}
+
+export interface AuroraEvent extends SkyEventBase {
+  kind: 'aurora'
+  /** Highest planetary K index forecast inside the span. */
+  kp: number
+  hemisphere: 'north' | 'south'
+}
+
+export interface SpaceStationPassEvent extends SkyEventBase {
+  kind: 'space-station'
+  /** Highest point above the horizon, degrees. */
+  maxElevation: number
+  from: SkyDirection
+  to: SkyDirection
+}
+
+/** Something worth looking up for, already narrowed to what this location can see. */
+export type SkyEvent
+  = | LunarEclipseEvent
+    | SolarEclipseEvent
+    | FullMoonEvent
+    | MeteorShowerEvent
+    | ConjunctionEvent
+    | AuroraEvent
+    | SpaceStationPassEvent
+
+export interface SkyResult {
+  /** Sorted by `time`. Covers roughly the next two days. */
+  events: SkyEvent[]
+  /** Layers that could not be loaded; the others are still listed. */
+  unavailable: ('aurora' | 'space-station')[]
+  sources: DataSource[]
   fetchedAt: string
 }
 

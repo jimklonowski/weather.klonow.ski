@@ -4,9 +4,10 @@
  */
 
 import type { H3Event } from 'h3'
-import type { AirQuality, AlertsResult, Forecast, ObservationResult, RadarFrameSet, WeatherLocation } from '#shared/types/weather'
+import type { AirQuality, AlertsResult, Forecast, ObservationResult, RadarFrameSet, SkyResult, WeatherLocation } from '#shared/types/weather'
 import { coordinatesToken, formatCoordinates, parseLocationToken, roundCoordinate } from '#shared/utils/location'
 import { providers } from '../providers'
+import { skyEvents } from '../providers/astronomy/sky'
 import { SOURCES } from '../providers/sources'
 
 const MINUTE = 60
@@ -23,8 +24,19 @@ export const CACHE_TTL = {
   search: { maxAge: DAY, staleMaxAge: 7 * DAY },
   place: { maxAge: 30 * DAY, staleMaxAge: 30 * DAY },
   point: { maxAge: 7 * DAY, staleMaxAge: 7 * DAY },
-  radar: { maxAge: MINUTE, staleMaxAge: 5 * MINUTE }
+  radar: { maxAge: MINUTE, staleMaxAge: 5 * MINUTE },
+  // Positions in the sky are computed here, not fetched; they are cached to save the arithmetic.
+  sky: { maxAge: 30 * MINUTE, staleMaxAge: 3 * HOUR },
+  kpForecast: { maxAge: 30 * MINUTE, staleMaxAge: 6 * HOUR },
+  // CelesTrak republishes every few hours and asks clients not to poll faster than that.
+  orbit: { maxAge: 6 * HOUR, staleMaxAge: 3 * DAY }
 } as const
+
+/**
+ * Part of the cache name for payloads whose stored shape has changed. Raising it stops a new
+ * deploy from reading entries an older one wrote, which would lack the new fields.
+ */
+const SHAPE = 'v2'
 
 /** Nearby visitors share a cache entry: 2 decimals ≈ 1.1 km, 3 ≈ 110 m. */
 function pointKey(latitude: number, longitude: number, digits: number): string {
@@ -36,13 +48,47 @@ function rounded(latitude: number, longitude: number, digits: number) {
 }
 
 export function getForecast(event: H3Event, latitude: number, longitude: number): Promise<Forecast> {
-  return cached({ event, name: 'forecast', key: pointKey(latitude, longitude, 2), ...CACHE_TTL.forecast },
+  return cached({ event, name: `forecast-${SHAPE}`, key: pointKey(latitude, longitude, 2), ...CACHE_TTL.forecast },
     () => providers.forecast.getForecast(rounded(latitude, longitude, 2)))
 }
 
 export function getAirQuality(event: H3Event, latitude: number, longitude: number): Promise<AirQuality> {
-  return cached({ event, name: 'air-quality', key: pointKey(latitude, longitude, 2), ...CACHE_TTL.airQuality },
+  return cached({ event, name: `air-quality-${SHAPE}`, key: pointKey(latitude, longitude, 2), ...CACHE_TTL.airQuality },
     () => providers.airQuality.getAirQuality(rounded(latitude, longitude, 2)))
+}
+
+/**
+ * What can be seen in the sky from the point over the next two days.
+ *
+ * The astronomy is computed locally and cannot fail. The two layers that need an upstream (the
+ * geomagnetic forecast for aurora, the space station's orbit) are each optional: when one cannot
+ * be loaded it is named in `unavailable` and the rest is still returned.
+ */
+export function getSky(event: H3Event, latitude: number, longitude: number): Promise<SkyResult> {
+  return cached({ event, name: 'sky', key: pointKey(latitude, longitude, 2), ...CACHE_TTL.sky }, async () => {
+    const [kpForecast, spaceStation] = await Promise.allSettled([
+      cached({ event, name: 'kp-forecast', key: 'planetary', ...CACHE_TTL.kpForecast }, () => providers.spaceWeather.getKpForecast()),
+      cached({ event, name: 'orbit', key: 'space-station', ...CACHE_TTL.orbit }, () => providers.orbits.getSpaceStation())
+    ])
+
+    const unavailable: SkyResult['unavailable'] = []
+    if (kpForecast.status === 'rejected') unavailable.push('aurora')
+    if (spaceStation.status === 'rejected') unavailable.push('space-station')
+    for (const layer of [kpForecast, spaceStation]) {
+      if (layer.status === 'rejected') console.warn('[sky] layer unavailable:', (layer.reason as Error)?.message)
+    }
+
+    const now = new Date()
+    return {
+      events: skyEvents(rounded(latitude, longitude, 2), now, {
+        kpForecast: kpForecast.status === 'fulfilled' ? kpForecast.value : null,
+        spaceStation: spaceStation.status === 'fulfilled' ? spaceStation.value : null
+      }),
+      unavailable,
+      sources: [SOURCES.astronomy, SOURCES.swpc, SOURCES.celestrak],
+      fetchedAt: now.toISOString()
+    }
+  })
 }
 
 export function getAlerts(event: H3Event, latitude: number, longitude: number): Promise<AlertsResult> {

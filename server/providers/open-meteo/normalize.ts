@@ -5,7 +5,7 @@
  * (UTC) and values are already °C, km/h, hPa, mm, cm and metres.
  */
 
-import type { AirQuality, DailyForecast, Forecast, HourlyForecast, WeatherLocation } from '../../../shared/types/weather'
+import type { AirQuality, AirQualityHour, Coordinates, DailyForecast, Forecast, HourlyForecast, MinutelyPrecipitation, WeatherLocation } from '../../../shared/types/weather'
 import { conditionFromWmoCode } from '../../../shared/utils/conditions'
 import { placeToken } from '../../../shared/utils/location'
 import { isValidTimeZone, localDateKey, unixToIso } from '../../../shared/utils/time'
@@ -20,6 +20,7 @@ export interface OpenMeteoForecastResponse {
   timezone?: string
   utc_offset_seconds?: number
   current?: Record<string, number | null | undefined>
+  minutely_15?: { time: number[] } & Record<string, (number | null)[] | undefined>
   hourly?: { time: number[] } & Record<string, (number | null)[] | undefined>
   daily?: { time: number[] } & Record<string, (number | null)[] | undefined>
 }
@@ -37,6 +38,7 @@ export interface OpenMeteoGeocodingResult {
 
 export interface OpenMeteoAirQualityResponse {
   current?: Record<string, number | null | undefined>
+  hourly?: { time: number[] } & Record<string, (number | null)[] | undefined>
 }
 
 function num(value: number | null | undefined): number | null {
@@ -73,6 +75,38 @@ export const FORECAST_FIELDS = {
 export const AIR_QUALITY_FIELDS = [
   'us_aqi', 'european_aqi', 'pm10', 'pm2_5', 'carbon_monoxide', 'nitrogen_dioxide', 'sulphur_dioxide', 'ozone'
 ] as const
+
+/** Yesterday is requested with the forecast, so today can be compared with it (daily entry only). */
+export const FORECAST_PAST_DAYS = 1
+
+/** 15-minute steps requested from the current one on: four hours, so a stale copy still reaches ahead. */
+export const MINUTELY_STEPS = 16
+
+/**
+ * Where the API's 15-minute data comes from a model that resolves 15 minutes (NOAA's rapid-refresh
+ * models over North America; ICON-D2 and AROME over central Europe). Everywhere else it is hourly
+ * data interpolated, which would give "rain in 20 minutes" a precision it does not have, so it is
+ * not requested. Boxes are drawn inside the model domains: [south, west, north, east].
+ */
+const NATIVE_MINUTELY_REGIONS: readonly (readonly [number, number, number, number])[] = [
+  [24, -125, 50, -66.5],
+  [44, -3, 57, 19]
+]
+
+export function hasNativeMinutely(point: Coordinates): boolean {
+  return NATIVE_MINUTELY_REGIONS.some(([south, west, north, east]) =>
+    point.latitude >= south && point.latitude <= north && point.longitude >= west && point.longitude <= east)
+}
+
+export function normalizeMinutely(minutely: OpenMeteoForecastResponse['minutely_15']): MinutelyPrecipitation[] {
+  if (!minutely?.time) return []
+  const steps: MinutelyPrecipitation[] = []
+  minutely.time.forEach((seconds, i) => {
+    const time = unixToIso(seconds)
+    if (time) steps.push({ time, precipitation: at(minutely.precipitation, i) })
+  })
+  return steps
+}
 
 export function normalizeHourly(hourly: OpenMeteoForecastResponse['hourly']): HourlyForecast[] {
   if (!hourly?.time) return []
@@ -135,9 +169,12 @@ export function normalizeDaily(daily: OpenMeteoForecastResponse['daily'], timezo
 
 export function normalizeForecast(raw: OpenMeteoForecastResponse, fetchedAt: string): Forecast {
   const timezone = isValidTimeZone(raw.timezone) ? raw.timezone : 'UTC'
-  const hourly = normalizeHourly(raw.hourly)
   const current = raw.current ?? {}
   const currentTime = unixToIso(num(current.time)) ?? fetchedAt
+  // Yesterday is asked for so that today can be compared with it, and the daily entry is enough
+  // for that. Its 24 hourly steps would only add weight to every page.
+  const today = localDateKey(currentTime, timezone)
+  const hourly = normalizeHourly(raw.hourly).filter(step => localDateKey(step.time, timezone) >= today)
 
   // "Current" has no dew point, visibility or UV; take them from the matching hourly step.
   const currentMs = new Date(currentTime).getTime()
@@ -170,6 +207,7 @@ export function normalizeForecast(raw: OpenMeteoForecastResponse, fetchedAt: str
       precipitation: num(current.precipitation),
       uvIndex: hour?.uvIndex ?? null
     },
+    minutely: normalizeMinutely(raw.minutely_15),
     hourly,
     daily: normalizeDaily(raw.daily, timezone),
     source: SOURCES.openMeteo,
@@ -200,8 +238,23 @@ export function normalizeGeocodingResults(raw: { results?: OpenMeteoGeocodingRes
     .map(normalizeGeocodingResult)
 }
 
+export function normalizeAirQualityHourly(hourly: OpenMeteoAirQualityResponse['hourly']): AirQualityHour[] {
+  if (!hourly?.time) return []
+  const steps: AirQualityHour[] = []
+  hourly.time.forEach((seconds, i) => {
+    const time = unixToIso(seconds)
+    if (time) steps.push({ time, usAqi: at(hourly.us_aqi, i) })
+  })
+  return steps
+}
+
+/** How far ahead the hourly air-quality index is kept. */
+const AIR_QUALITY_HOURS = 24
+
 export function normalizeAirQuality(raw: OpenMeteoAirQualityResponse, fetchedAt: string): AirQuality {
   const current = raw.current ?? {}
+  const from = new Date(unixToIso(num(current.time)) ?? fetchedAt).getTime()
+  const until = from + AIR_QUALITY_HOURS * 3600 * 1000
   return {
     kind: 'model',
     source: SOURCES.openMeteoAirQuality,
@@ -214,6 +267,10 @@ export function normalizeAirQuality(raw: OpenMeteoAirQualityResponse, fetchedAt:
     nitrogenDioxide: num(current.nitrogen_dioxide),
     sulphurDioxide: num(current.sulphur_dioxide),
     carbonMonoxide: num(current.carbon_monoxide),
+    hourly: normalizeAirQualityHourly(raw.hourly).filter((step) => {
+      const time = new Date(step.time).getTime()
+      return time >= from && time <= until
+    }),
     fetchedAt
   }
 }

@@ -29,5 +29,22 @@ export const SOURCES = {
     id: 'iem-hrrr',
     name: 'Iowa Environmental Mesonet (NOAA HRRR)',
     url: 'https://mesonet.agron.iastate.edu/'
+  },
+  astronomy: {
+    id: 'astronomy-engine',
+    name: 'Astronomy Engine',
+    url: 'https://github.com/cosinekitty/astronomy',
+    license: 'MIT'
+  },
+  swpc: {
+    id: 'noaa-swpc',
+    name: 'NOAA Space Weather Prediction Center',
+    url: 'https://www.swpc.noaa.gov/',
+    license: 'Public domain'
+  },
+  celestrak: {
+    id: 'celestrak',
+    name: 'CelesTrak',
+    url: 'https://celestrak.org/'
   }
 } as const satisfies Record<string, DataSource>

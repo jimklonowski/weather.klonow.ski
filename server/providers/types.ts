@@ -47,3 +47,30 @@ export interface ObservationProvider {
 export interface RadarProvider {
   getFrames(): Promise<RadarFrameSet>
 }
+
+/** One three-hour step of the planetary K index (geomagnetic activity, 0–9). */
+export interface KpForecastStep {
+  start: string
+  end: string
+  kp: number
+  /** False for steps that have already been measured. */
+  predicted: boolean
+}
+
+export interface SpaceWeatherProvider {
+  /** Recent and forecast K index, oldest first. */
+  getKpForecast(): Promise<KpForecastStep[]>
+}
+
+/** A satellite's orbit at an instant, as published by a tracking service. */
+export interface OrbitalElements {
+  name: string
+  /** When the elements were measured. Predictions degrade with distance from it. */
+  epoch: string
+  /** The element set as an OMM (Orbit Mean-elements Message) JSON object. */
+  elements: Record<string, unknown>
+}
+
+export interface OrbitProvider {
+  getSpaceStation(): Promise<OrbitalElements>
+}

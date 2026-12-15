@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  hasNativeMinutely,
   normalizeAirQuality,
   normalizeDaily,
   normalizeForecast,
@@ -87,6 +88,27 @@ describe('normalizeForecast', () => {
     })
   })
 
+  it('keeps 15-minute precipitation, labelled by the end of each period', () => {
+    expect(forecast.minutely).toEqual([
+      { time: '2026-12-14T20:45:00.000Z', precipitation: 0 },
+      { time: '2026-12-14T21:00:00.000Z', precipitation: 0.3 },
+      { time: '2026-12-14T21:15:00.000Z', precipitation: null }
+    ])
+  })
+
+  it('drops hourly steps from before the current local day', () => {
+    // 05:00 UTC on the 14th is 11 PM on the 13th in Chicago.
+    const withYesterday = normalizeForecast({
+      ...forecastResponse,
+      hourly: { time: [Date.parse('2026-12-14T05:00:00Z') / 1000, ...forecastResponse.hourly!.time] }
+    }, FETCHED_AT)
+    expect(withYesterday.hourly.map(hour => hour.time)).toEqual(forecast.hourly.map(hour => hour.time))
+  })
+
+  it('has no 15-minute steps when the response carries none', () => {
+    expect(normalizeForecast({ ...forecastResponse, minutely_15: undefined }, FETCHED_AT).minutely).toEqual([])
+  })
+
   it('reads a zero sunrise or sunset as "not available", not as 1970', () => {
     expect(forecast.daily[1]?.sunrise).toBeNull()
     expect(forecast.daily[1]?.sunset).toBeNull()
@@ -99,6 +121,7 @@ describe('normalizeForecast', () => {
 
   it('survives a response with no data blocks', () => {
     const empty = normalizeForecast({ latitude: 10, longitude: 20 }, FETCHED_AT)
+    expect(empty.minutely).toEqual([])
     expect(empty.hourly).toEqual([])
     expect(empty.daily).toEqual([])
     expect(empty.current.time).toBe(FETCHED_AT)
@@ -106,6 +129,16 @@ describe('normalizeForecast', () => {
     expect(empty.current.condition).toBe('unknown')
     expect(empty.current.isDay).toBeNull()
     expect(empty.elevation).toBeNull()
+  })
+})
+
+describe('hasNativeMinutely', () => {
+  it('is true only where a model resolves 15 minutes', () => {
+    expect(hasNativeMinutely({ latitude: 41.85, longitude: -87.65 })).toBe(true) // Chicago
+    expect(hasNativeMinutely({ latitude: 52.52, longitude: 13.4 })).toBe(true) // Berlin
+    expect(hasNativeMinutely({ latitude: 35.68, longitude: 139.69 })).toBe(false) // Tokyo
+    expect(hasNativeMinutely({ latitude: -33.87, longitude: 151.21 })).toBe(false) // Sydney
+    expect(hasNativeMinutely({ latitude: 61.22, longitude: -149.9 })).toBe(false) // Anchorage
   })
 })
 
@@ -174,6 +207,11 @@ describe('normalizeAirQuality', () => {
       nitrogenDioxide: 22.5,
       sulphurDioxide: null,
       carbonMonoxide: 240,
+      hourly: [
+        { time: '2026-12-14T20:00:00.000Z', usAqi: 42 },
+        { time: '2026-12-14T21:00:00.000Z', usAqi: 55 },
+        { time: '2026-12-14T22:00:00.000Z', usAqi: null }
+      ],
       fetchedAt: FETCHED_AT
     })
   })
@@ -181,6 +219,7 @@ describe('normalizeAirQuality', () => {
   it('survives an empty response', () => {
     const empty = normalizeAirQuality({}, FETCHED_AT)
     expect(empty.usAqi).toBeNull()
+    expect(empty.hourly).toEqual([])
     expect(empty.time).toBe(FETCHED_AT)
   })
 })

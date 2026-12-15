@@ -203,6 +203,9 @@ importers:
       '@vueuse/nuxt':
         specifier: ^15.1.0
         version: 15.1.0(7f0061fe625468bc6c8ab8b35a37f875)
+      astronomy-engine:
+        specifier: ^2.1.19
+        version: 2.1.19
       echarts:
         specifier: ^6.1.0
         version: 6.1.0
@@ -218,6 +221,9 @@ importers:
       pinia:
         specifier: ^4.1.0
         version: 4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3))
+      satellite.js:
+        specifier: ^7.2.0
+        version: 7.2.0
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
@@ -2594,6 +2600,9 @@ packages:
     resolution: {integrity: sha512-KzvoxDfXNz2Gm8KYLh47K3qcY3Zza3WKOuh2xoqa7LBu6MDKWAZLovJtU9DuAd/Er+rhQHCRn619lHS5U+qmhw==}
     engines: {node: ^22.18.0 || >=24.11.0}
 
+  astronomy-engine@2.1.19:
+    resolution: {integrity: sha512-8yWKNf7UeNbH458h3sAJ6ZgAjE5jTXp/mNNRFoC20j2SHwZIjAQeEsBB2Q3uCFRaTCCJRv33K2XhkhZQMXoX6w==}
+
   async-sema@3.1.1:
     resolution: {integrity: sha512-tLRNUXati5MFePdAk8dw7Qt7DpxPB60ofAgn8WRhW6a2rcimZnYBP9oxHiv0OHy+Wz7kPMG+t4LGdt31+4EmGg==}
 
@@ -4573,6 +4582,9 @@ packages:
 
   safe-buffer@5.2.1:
     resolution: {integrity: sha512-rp3So07KcdmmKbGvgaNxQSJr7bGVSVk5S9Eq1F+ppbRo70+YeaDxkw5Dd8NPN+GD6bjnYm2VuPuCXmpuYvmCXQ==}
+
+  satellite.js@7.2.0:
+    resolution: {integrity: sha512-O0GqxEU3SZ6ez1JPYyptPboZMZ6xK1xGEOm+OjUHgi1CuqDEVr+SRQXlbT2eApeoQ7HLh7yFiXR4S8M/+tpVaQ==}
 
   scslre@0.3.0:
     resolution: {integrity: sha512-3A6sD0WYP7+QrjbfNA2FN3FsOaGGFoekCVgTyypy53gPxhbkCIjtO6YWgdrfM+n/8sI8JeXZOIxsHjMTNxQ4nQ==}
@@ -8171,6 +8183,8 @@ snapshots:
       '@babel/types': 8.0.6
       ast-kit: 3.0.0
 
+  astronomy-engine@2.1.19: {}
+
   async-sema@3.1.1: {}
 
   async@3.2.6: {}
@@ -10384,6 +10398,8 @@ snapshots:
   safe-buffer@5.1.2: {}
 
   safe-buffer@5.2.1: {}
+
+  satellite.js@7.2.0: {}
 
   scslre@0.3.0:
     dependencies:

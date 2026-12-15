@@ -1,4 +1,4 @@
-import type { CurrentConditions, DailyForecast, HourlyForecast, Observation } from '../../shared/types/weather'
+import type { AirQuality, CurrentConditions, DailyForecast, Forecast, HourlyForecast, Observation } from '../../shared/types/weather'
 
 const SOURCE = { id: 'test', name: 'Test', url: 'https://example.test/' }
 
@@ -75,6 +75,49 @@ export function modelConditions(overrides: Partial<CurrentConditions> = {}): Cur
     cloudCover: 90,
     precipitation: 0,
     uvIndex: 1.2,
+    ...overrides
+  }
+}
+
+/** `count` consecutive local days starting at `start` (`YYYY-MM-DD`). */
+export function dailySeries(start: string, count: number, each: (index: number) => Partial<DailyForecast> = () => ({})): DailyForecast[] {
+  const startMs = Date.parse(`${start}T00:00:00Z`)
+  return Array.from({ length: count }, (_, index) =>
+    dailyStep(new Date(startMs + index * 24 * 3600 * 1000).toISOString().slice(0, 10), each(index)))
+}
+
+/** A forecast for Chicago around the given steps. */
+export function forecastOf(hourly: HourlyForecast[], daily: DailyForecast[], overrides: Partial<Forecast> = {}): Forecast {
+  return {
+    coordinates: { latitude: 41.85, longitude: -87.65 },
+    timezone: 'America/Chicago',
+    utcOffsetSeconds: -21600,
+    elevation: 179,
+    current: modelConditions(),
+    minutely: [],
+    hourly,
+    daily,
+    source: SOURCE,
+    fetchedAt: '2026-12-14T16:00:00.000Z',
+    ...overrides
+  }
+}
+
+export function airQuality(overrides: Partial<AirQuality> = {}): AirQuality {
+  return {
+    kind: 'model',
+    time: '2026-12-14T16:00:00.000Z',
+    usAqi: 40,
+    europeanAqi: 30,
+    pm25: 8,
+    pm10: 12,
+    ozone: 50,
+    nitrogenDioxide: 20,
+    sulphurDioxide: 2,
+    carbonMonoxide: 200,
+    hourly: [],
+    source: SOURCE,
+    fetchedAt: '2026-12-14T16:00:00.000Z',
     ...overrides
   }
 }

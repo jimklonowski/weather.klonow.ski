@@ -89,6 +89,7 @@ function toggleFavorite() {
         :bundle="bundle"
         :timezone="timezone"
         :now="now"
+        :alerts="(alerts ?? bundle.alerts).alerts"
       />
     </template>
 

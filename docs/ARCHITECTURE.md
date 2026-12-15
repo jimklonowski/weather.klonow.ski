@@ -26,7 +26,8 @@ server/
   utils/                   upstream fetch, cache helper, validation, error mapping
 shared/
   types/                   Normalized interfaces used by both server and app
-  utils/                   Units, time zones, conditions, forecast transforms, location tokens
+  utils/                   Units, time zones, conditions, forecast transforms, location tokens,
+                           heads-up rules
   middleware/              Rate limiting for /api/*
 tests/                     Vitest unit tests + trimmed upstream fixtures
 docs/                      This folder
@@ -44,11 +45,13 @@ composable may import a provider type or read a provider field name.**
 | --- | --- |
 | `WeatherLocation` | A place: id (URL token), name, region, country, coordinates, IANA time zone |
 | `CurrentConditions` | Conditions "now", with `kind: 'observation' \| 'model'`, a timestamp and a source |
-| `HourlyForecast` / `DailyForecast` | Forecast steps |
-| `Forecast` | Bundle of current (model) + hourly + daily for a point, with time zone and source |
+| `HourlyForecast` / `DailyForecast` | Forecast steps. Hourly starts at the current local day; daily starts with yesterday, for comparison |
+| `MinutelyPrecipitation` | Precipitation in 15-minute steps for the next 4 hours, only where a model resolves it |
+| `Forecast` | Bundle of current (model) + hourly + daily + minutely for a point, with time zone and source |
 | `Observation` | A station report (NWS), with station identity and distance |
 | `WeatherAlert` / `AlertsResult` | Official alerts and whether the region is supported |
-| `AirQuality` | AQI and pollutant concentrations (modelled) |
+| `AirQuality` | AQI and pollutant concentrations (modelled), with the next 24 hours of AQI |
+| `SkyEvent` / `SkyResult` | What is visible in the sky over the next 48 hours: eclipses, full moon, meteor showers, conjunctions, aurora, space station passes |
 | `RadarFrame` / `RadarFrameSet` | Tile layers in time order, each `kind: 'observed' \| 'forecast'` |
 | `DataSource` | Attribution: provider name, URL, license |
 
@@ -63,6 +66,9 @@ Conventions on the wire:
 - **Missing values are `null`**, never `0` or a sentinel. Components render an em dash.
 - **Conditions are a provider-neutral enum** (`ConditionCode`); WMO codes and NWS text are mapped into it
   by the adapters.
+- **Precipitation is backward-looking.** An hourly step's precipitation, snowfall and probability
+  describe the hour *ending* at its `time`, and a 15-minute step the quarter hour ending at its `time`,
+  as Open-Meteo reports them. Temperature, wind and the rest are the values at `time`.
 
 ## Providers
 
@@ -73,7 +79,11 @@ Each adapter implements an interface from `server/providers/types.ts` and is reg
 | --- | --- | --- |
 | Forecast (current, hourly, daily) | Open-Meteo Forecast API | Global. Model output, including "current" |
 | Geocoding | Open-Meteo Geocoding API | Name and postal-code search; lookup by id |
+| 15-minute precipitation | Open-Meteo Forecast API (`minutely_15`) | Requested only for North America and central Europe, where a model resolves it; elsewhere it would be interpolated hourly data |
 | Air quality | Open-Meteo Air Quality API | CAMS model |
+| Sun, moon and planets | Astronomy Engine (library) | Computed in the Worker, no upstream |
+| Geomagnetic forecast | NOAA SWPC planetary K-index forecast | Global; 3-hour steps, about 3 days ahead |
+| Space station orbit | CelesTrak (OMM elements) | Passes computed in the Worker with satellite.js (SGP4) |
 | Alerts | NOAA/NWS `api.weather.gov` | US only |
 | Station observations | NOAA/NWS `api.weather.gov` | US only; nearest stations to the grid point |
 | Reverse lookup of coordinates | NWS `points` (US) | Elsewhere the label is the coordinates |
@@ -92,6 +102,57 @@ value labelled **Model estimate**. The two are never silently mixed.
 Radar follows the same rule: the observed loop and the HRRR simulation are separate modes with different
 labels and never share a timeline.
 
+### Sky events
+
+`server/providers/astronomy/` is pure code: given a point, a time and (optionally) a Kp forecast and
+the space station's orbital elements, `skyEvents` returns what can be seen in the next 48 hours.
+
+| Event | Reported when |
+| --- | --- |
+| Lunar eclipse | Partial or total (penumbral ones are skipped), while the Moon is at least 3° up |
+| Solar eclipse | At least 2% of the Sun is covered at this point |
+| Full moon | Pinned to the nearest moonrise; "supermoon" when closer than 360,000 km |
+| Meteor shower | A night within 14 hours of the peak of one of nine major showers, radiant reaching 20° |
+| Conjunction | Two planets within 2°, or the Moon within 5° of Venus or Jupiter, both at least 7° up in twilight or dark |
+| Aurora | Forecast Kp reaches the level at which the auroral oval's edge comes within 2° of the point's geomagnetic latitude, during darkness |
+| Space station | A sunlit pass in a dark sky that climbs to at least 30° and lasts a minute or more |
+
+The aurora rule is NOAA's rule of thumb (the oval's equatorward edge sits near 66° geomagnetic latitude
+at Kp 0 and moves about 2° per Kp step); it is a "possible", not a promise. Whether the sky is clear
+is decided later, by the heads-up rules, from the forecast's cloud cover. Passes are not computed from
+orbital elements more than 10 days old.
+
+## Heads-up notes
+
+`shared/utils/headsup.ts` turns the normalized data into short notes for the Today page:
+`buildHeadsUps(input, format)` takes the forecast, the current conditions shown in the hero, air
+quality, active alerts, sky events and "now", and returns notes sorted by priority, at most one per
+kind. It is pure, and it does the wording, so the text is in the visitor's units and clock format on
+both the server render and the client.
+
+| Group | Notes |
+| --- | --- |
+| Precipitation | Rain starting or stopping (to the quarter hour where 15-minute data exists and agrees with the hourly forecast), a dry window in a wet day, snow with amounts, freezing rain, thunderstorms |
+| Temperature | A drop or rise of several degrees within the day, tomorrow or today against the day before, first freeze after a mild night, wind chill, heat |
+| Other hazards | Strong gusts, very high UV, dense fog, unhealthy air |
+| Good news | A mild dry day, a cool evening after a hot day (open the windows), a dry weekend |
+| Looking ahead | A large change later in the week, snow on a named day, an early sunset |
+| Sky | The events above, with a line on the cloud forecast. Under an overcast forecast eclipses are kept, with the caveat, and the rest are dropped |
+
+Rules that keep it honest:
+
+- **Not official.** The card is titled "Heads up" and says "Read from the forecast. Not official
+  alerts." It is a separate component from the alert banner.
+- **Official alerts win.** When an active NWS alert covers a hazard (`kindsCoveredByAlerts`), the
+  matching note is dropped instead of repeating or contradicting it.
+- **Thresholds are in one place** (`RULES`) and priorities in another (`PRIORITY`): ice, storms and
+  snow first, sky events and the early sunset last. The page shows the top three and folds the rest
+  behind "Show more".
+- **Nothing is invented.** A note needs the data behind it; a missing layer means the note is absent.
+
+Icons and colours per kind live in `app/components/HeadsUpList.vue`, because icon names have to appear
+literally in a component for the icon bundler to include them.
+
 ## API routes
 
 All routes are `GET`, return JSON, validate input with Zod, and respond with a normalized error shape
@@ -99,19 +160,28 @@ All routes are `GET`, return JSON, validate input with Zod, and respond with a n
 
 | Route | Returns | Cache (fresh / stale) |
 | --- | --- | --- |
-| `/api/weather/bundle?loc=` | `WeatherBundle`: location, forecast, observation, alerts, air quality | per layer, as below |
+| `/api/weather/bundle?loc=` | `WeatherBundle`: location, forecast, observation, alerts, air quality, sky | per layer, as below |
 | `/api/locations/search?q=` | `WeatherLocation[]` | 24 h / 7 d |
 | `/api/locations/resolve?loc=` | `WeatherLocation` for a URL token | 30 d (ids), 7 d (coordinates) |
 | `/api/weather/forecast?lat=&lon=` | `Forecast` | 10 min / 2 h |
 | `/api/weather/observation?lat=&lon=` | `ObservationResult` | 5 min / 30 min |
 | `/api/weather/alerts?lat=&lon=` | `AlertsResult` | 1 min / 2 min |
 | `/api/weather/air-quality?lat=&lon=` | `AirQuality` | 30 min / 3 h |
+| `/api/weather/sky?lat=&lon=` | `SkyResult` | 30 min / 3 h (Kp forecast 30 min / 6 h, orbit 6 h / 3 d) |
 | `/api/radar/frames` | `RadarFrameSet` | 1 min / 5 min |
 | `/api/health` | `{ status }` | none |
 
 Location pages make one request, to the bundle route. The forecast is required; the other layers each
 get 3.5 seconds and are returned as "unavailable" if they miss it, while the upstream call carries on
 in the background and fills the cache for the next request.
+
+The sky result is cached per point like the forecast. Its two upstream inputs are cached once for
+everyone, since neither depends on the location, and each is optional: if the Kp forecast or the
+orbit cannot be loaded, the result names it in `unavailable` and still carries the computed events.
+
+The forecast request asks for one past day, which gives yesterday's daily summary for "warmer than
+yesterday". Yesterday's hourly steps are dropped during normalization: nothing uses them, and they
+would add about 8 kB to every page's payload.
 
 ### Caching
 
@@ -154,6 +224,7 @@ missing (local development) or errors, requests are let through.
 | Upstream 4xx for a valid request (e.g. NWS "out of bounds") | Treated as "unsupported region", not an error |
 | Location token cannot be resolved | `404` page with search |
 | Optional layer fails or is slow (alerts, observation, air quality) | That section shows "unavailable"; the forecast still renders. Alerts are retried from the browser |
+| Sky layer, Kp forecast or orbit unavailable | The notes that depend on it are left out; nothing else changes |
 | Too many requests from one IP | `429` with `Retry-After` |
 | Individual field missing | `null` → em dash |
 
@@ -208,6 +279,9 @@ Rendered in the footer on every page and inline next to the data it applies to.
 | Iowa Environmental Mesonet | Free to use with credit | Named on the radar page |
 | OpenFreeMap / OpenMapTiles / OpenStreetMap | ODbL data, attribution required | Map attribution control |
 | Meteocons (Bas Milius) | MIT | Credits in README |
+| NOAA SWPC | US public domain | Named in the footer |
+| CelesTrak | Free to use | Named in the footer; fetched at most every 6 hours |
+| Astronomy Engine, satellite.js | MIT | Footer and README |
 
 The footer also carries the standing notice that the site is **not a replacement for official emergency
 alerts**.
@@ -223,6 +297,11 @@ Vitest, plain Node environment, no Nuxt runtime:
 - `tests/location.test.ts` — URL token encode/parse.
 - `tests/conditions.test.ts` — WMO code and station text mapping, labels and icons.
 - `tests/cache.test.ts` — fresh / stale / expired boundaries.
+- `tests/headsup.test.ts` — every heads-up rule, both when it should fire and when it should stay quiet,
+  plus ordering, units and suppression by official alerts.
+- `tests/providers/astronomy.test.ts` — sky events against known dates (the eclipses of March and
+  August 2026, the December 2026 supermoon, Geminids and Perseids), the aurora rule, the Kp and orbit
+  normalizers, and space station passes from a recorded set of elements.
 
 `pnpm check` runs lint, typecheck and tests.
 
@@ -235,7 +314,8 @@ merges it into the config it generates next to the build output.
 - `pnpm preview` builds and runs the Worker locally in the real Workers runtime.
 - `pnpm deploy` runs `pnpm check`, builds and deploys. The first deploy creates the Worker;
   `weather.klonow.ski` is then attached to it as a custom domain in the Cloudflare dashboard.
-- The Worker uploads at about 1.2 MB gzipped.
+- The Worker uploads at about 1.3 MB gzipped. Astronomy Engine and satellite.js are in the server
+  bundle only; satellite.js's optional WebAssembly build is not included.
 
 Runtime configuration (all optional; set as Worker variables or secrets):
 

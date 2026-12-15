@@ -26,9 +26,16 @@ useSeoMeta({
     heading="Today"
     @retry="refresh()"
   >
-    <template #default="{ bundle, timezone }">
+    <template #default="{ bundle, timezone, alerts }">
       <CurrentHero
         :bundle="bundle"
+        :timezone="timezone"
+        :now="now"
+      />
+
+      <HeadsUpList
+        :bundle="bundle"
+        :alerts="alerts"
         :timezone="timezone"
         :now="now"
       />

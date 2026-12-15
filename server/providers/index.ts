@@ -2,10 +2,21 @@
  * Provider registry: the one place that says which upstream serves which capability.
  */
 
+import { celestrakOrbits } from './celestrak/client'
 import { iemRadar } from './iem/radar'
 import { nwsAlerts, nwsObservations } from './nws/client'
 import { openMeteoAirQuality, openMeteoForecast, openMeteoGeocoding } from './open-meteo/client'
-import type { AirQualityProvider, AlertsProvider, ForecastProvider, GeocodingProvider, ObservationProvider, RadarProvider } from './types'
+import { swpcSpaceWeather } from './swpc/client'
+import type {
+  AirQualityProvider,
+  AlertsProvider,
+  ForecastProvider,
+  GeocodingProvider,
+  ObservationProvider,
+  OrbitProvider,
+  RadarProvider,
+  SpaceWeatherProvider
+} from './types'
 
 export const providers: {
   forecast: ForecastProvider
@@ -14,11 +25,15 @@ export const providers: {
   alerts: AlertsProvider
   observations: ObservationProvider
   radar: RadarProvider
+  spaceWeather: SpaceWeatherProvider
+  orbits: OrbitProvider
 } = {
   forecast: openMeteoForecast,
   geocoding: openMeteoGeocoding,
   airQuality: openMeteoAirQuality,
   alerts: nwsAlerts,
   observations: nwsObservations,
-  radar: iemRadar
+  radar: iemRadar,
+  spaceWeather: swpcSpaceWeather,
+  orbits: celestrakOrbits
 }

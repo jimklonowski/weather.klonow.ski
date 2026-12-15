@@ -3,6 +3,9 @@ import { fetchUpstream, UpstreamError } from '../../utils/upstream'
 import {
   AIR_QUALITY_FIELDS,
   FORECAST_FIELDS,
+  FORECAST_PAST_DAYS,
+  MINUTELY_STEPS,
+  hasNativeMinutely,
   normalizeAirQuality,
   normalizeForecast,
   normalizeGeocodingResult,
@@ -31,9 +34,11 @@ export const openMeteoForecast: ForecastProvider = {
         timezone: 'auto',
         timeformat: 'unixtime',
         forecast_days: 10,
+        past_days: FORECAST_PAST_DAYS,
         current: FORECAST_FIELDS.current.join(','),
         hourly: FORECAST_FIELDS.hourly.join(','),
         daily: FORECAST_FIELDS.daily.join(','),
+        ...(hasNativeMinutely(point) ? { minutely_15: 'precipitation', forecast_minutely_15: MINUTELY_STEPS } : {}),
         ...auth
       }
     })
@@ -78,6 +83,8 @@ export const openMeteoAirQuality: AirQualityProvider = {
         timezone: 'auto',
         timeformat: 'unixtime',
         current: AIR_QUALITY_FIELDS.join(','),
+        hourly: 'us_aqi',
+        forecast_days: 2,
         ...auth
       }
     })

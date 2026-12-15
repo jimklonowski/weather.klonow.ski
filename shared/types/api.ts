@@ -1,4 +1,4 @@
-import type { AirQuality, AlertsResult, Forecast, ObservationResult, WeatherLocation } from './weather'
+import type { AirQuality, AlertsResult, Forecast, ObservationResult, SkyResult, WeatherLocation } from './weather'
 
 /**
  * Everything a location page needs, in one response.
@@ -13,4 +13,6 @@ export interface WeatherBundle {
   observation: ObservationResult
   alerts: AlertsResult
   airQuality: AirQuality | null
+  /** Eclipses, meteor showers, aurora and the like. Null when it could not be worked out in time. */
+  sky: SkyResult | null
 }
