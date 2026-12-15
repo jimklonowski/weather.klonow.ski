@@ -1,0 +1,11 @@
+allowBuilds:
+  '@parcel/watcher': false
+  '@tailwindcss/oxide': false
+  esbuild: false
+  unrs-resolver: false
+  vue-demi: false
+  # wrangler's local runtime; its install script fetches the platform binary.
+  workerd: true
+
+minimumReleaseAgeExclude:
+  - '@nuxt/ui'
