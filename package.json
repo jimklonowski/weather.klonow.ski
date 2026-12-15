@@ -1,6 +1,7 @@
 {
   "name": "weather-klonow-ski",
-  "version": "2026.12.15",
+  "version": "2026.12.15b",
+  "description": "Weather Forecast",
   "author": "Jim Klonowski <jim@jimklonowski.com>",
   "private": true,
   "type": "module",
