@@ -20,7 +20,7 @@
     "deploy": "pnpm run check && pnpm run build && wrangler deploy"
   },
   "dependencies": {
-    "@iconify-json/lucide": "^1.2.165",
+    "@iconify-json/lucide": "^1.2.166",
     "@iconify-json/meteocons": "^1.2.5",
     "@nuxt/ui": "^4.13.2",
     "@pinia/nuxt": "^1.0.3",
