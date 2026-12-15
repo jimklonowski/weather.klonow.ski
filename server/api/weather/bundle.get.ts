@@ -34,7 +34,8 @@ export default defineEventHandler(async (event): Promise<WeatherBundle> => {
   let location: WeatherBundle['location'] | null
   try {
     location = await resolveLocation(event, loc)
-  } catch (error) {
+  }
+  catch (error) {
     throw toApiError(error)
   }
   if (!location) {
@@ -65,7 +66,8 @@ export default defineEventHandler(async (event): Promise<WeatherBundle> => {
       airQuality,
       sky
     }
-  } catch (error) {
+  }
+  catch (error) {
     throw toApiError(error)
   }
 })

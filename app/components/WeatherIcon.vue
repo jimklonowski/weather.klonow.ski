@@ -16,12 +16,14 @@ const label = computed(() => conditionLabel(props.condition, props.isDay))
 </script>
 
 <template>
+  <!-- The icons carry their own colors, clouds in near-white: on paper a 1px halo in the theme's
+       muted ink keeps their edge. Keyed on the suite's data-mode, which is right from the server's first paint. -->
   <UIcon
     :name="name"
     :mode="animated ? 'svg' : 'css'"
     :role="decorative ? undefined : 'img'"
     :aria-label="decorative ? undefined : label"
     :aria-hidden="decorative ? 'true' : undefined"
-    class="shrink-0 drop-shadow-xs dark:drop-shadow-none"
+    class="shrink-0 in-data-[mode=paper]:drop-shadow-[0_0_1px_var(--color-muted)]"
   />
 </template>

@@ -55,43 +55,53 @@ useSeoMeta({
 </script>
 
 <template>
-  <UContainer class="space-y-6 py-6">
+  <UContainer class="flex flex-col gap-5 py-4 sm:py-5">
     <div>
-      <h1 class="font-display text-2xl font-semibold tracking-tight text-highlighted sm:text-3xl">
+      <p class="tui-label">
+        News
+      </p>
+      <h1 class="mt-1 num-display text-hero leading-tight sm:text-big">
         Weather news
       </h1>
-      <p class="mt-2 max-w-2xl text-muted">
+      <p class="mt-3 max-w-2xl text-dim">
         A news feed is planned but not built yet. In the meantime, these are the official sources forecasters
         and newsrooms work from. All of them cover the United States and open on the agency's own site.
       </p>
     </div>
 
-    <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      <li
-        v-for="source in sources"
-        :key="source.to"
-      >
-        <a
-          :href="source.to"
-          target="_blank"
-          rel="noopener"
-          class="flex h-full flex-col rounded-2xl border border-default bg-default p-5 outline-primary transition-colors hover:border-accented focus-visible:outline-2 focus-visible:outline-offset-2"
+    <section class="flex flex-col gap-2.5">
+      <TuiHeader
+        as="h2"
+        label="Official sources"
+        fill
+      />
+      <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <li
+          v-for="source in sources"
+          :key="source.to"
         >
-          <UIcon
-            :name="source.icon"
-            class="size-6 text-primary"
-          />
-          <span class="mt-3 flex items-center gap-1.5 font-display text-lg font-semibold text-highlighted">
-            {{ source.title }}
-            <UIcon
-              name="i-lucide-arrow-up-right"
-              class="size-4 text-muted"
-            />
-          </span>
-          <span class="text-sm font-medium text-toned">{{ source.agency }}</span>
-          <span class="mt-2 text-sm text-muted">{{ source.description }}</span>
-        </a>
-      </li>
-    </ul>
+          <a
+            :href="source.to"
+            target="_blank"
+            rel="noopener"
+            class="group flex h-full flex-col gap-1 border border-line bg-raised p-4 transition-colors hover:border-line-accent hover:bg-row-hover"
+          >
+            <span class="tui-label flex items-center gap-2">
+              <UIcon
+                :name="source.icon"
+                class="size-4 text-accent"
+              />
+              <span class="flex-1 truncate">{{ source.agency }}</span>
+              <span
+                aria-hidden="true"
+                class="text-muted transition-colors group-hover:text-accent"
+              >↗</span>
+            </span>
+            <span class="mt-1 num-display text-title leading-tight">{{ source.title }}</span>
+            <span class="text-small text-muted">{{ source.description }}</span>
+          </a>
+        </li>
+      </ul>
+    </section>
   </UContainer>
 </template>

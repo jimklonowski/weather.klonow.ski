@@ -1,13 +1,14 @@
-// https://nuxt.com/docs/api/configuration/nuxt-config
+// weather.klonow.ski. Everything shared with the rest of the suite (Nuxt UI, ESLint and VueUse,
+// the terminal theme, fonts, the Cloudflare preset, the dev server's host and TLS, lint style)
+// comes from the base layer, the @klonowski/base package (github.com/jimklonowski/base.klonow.ski);
+// this file holds only what is the weather app's own.
 import { CONDITION_ICONS } from './shared/utils/conditions'
 
 export default defineNuxtConfig({
+  extends: ['@klonowski/base'],
+
   modules: [
-    '@nuxt/eslint',
-    '@nuxt/ui',
     '@pinia/nuxt',
-    '@vueuse/nuxt',
-    'nitro-cloudflare-dev',
     'nuxt-echarts'
   ],
 
@@ -17,7 +18,6 @@ export default defineNuxtConfig({
 
   app: {
     head: {
-      htmlAttrs: { lang: 'en' },
       link: [
         { rel: 'icon', href: '/favicon.ico', sizes: '32x32' },
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
@@ -26,10 +26,14 @@ export default defineNuxtConfig({
     }
   },
 
+  // Tailwind, Nuxt UI, then the layer's theme (see the file).
   css: ['~/assets/css/main.css'],
 
   ui: {
     eslint: {
+      // The base layer's component classes (its theme.css, `@layer components`). They are real,
+      // but they are not utilities, so `no-unknown-classes` cannot find them in Tailwind's own list.
+      ignore: ['^tui-(?:label|btn|btn-accent)$', '^num-display$', '^glow-dot$'],
       rules: {
         'no-unknown-classes': 'error',
         'no-conflicting-classes': 'error',
@@ -49,25 +53,10 @@ export default defineNuxtConfig({
     }
   },
 
-  // The dev server's hostname and TLS files come from the environment (.env, see .env.example):
-  // which machine this runs on, and under what name, is not this public file's to say. With none
-  // set, `pnpm dev` is plain http on localhost.
-  devServer: {
-    ...(process.env.DEV_HOST ? { host: process.env.DEV_HOST } : {}),
-    port: 3000,
-    ...(process.env.DEV_TLS_CERT && process.env.DEV_TLS_KEY
-      ? { https: { cert: process.env.DEV_TLS_CERT, key: process.env.DEV_TLS_KEY } }
-      : {})
-  },
-
+  // Kept equal to wrangler.jsonc compatibility_date.
   compatibilityDate: '2026-06-30',
 
   nitro: {
-    preset: 'cloudflare_module',
-    cloudflare: {
-      deployConfig: true,
-      nodeCompat: true
-    },
     // Upstream responses are cached in Workers KV (binding in wrangler.jsonc); see
     // server/utils/cache.ts. In development Nitro's default filesystem cache is used instead.
     storage: {
@@ -75,35 +64,19 @@ export default defineNuxtConfig({
     }
   },
 
-  vite: {
-    server: {
-      // Vite rejects requests for hostnames it does not know; let the custom dev host through.
-      allowedHosts: process.env.DEV_HOST ? [process.env.DEV_HOST] : []
-    }
-  },
-
   // Only the chart types and parts the app uses, to keep the client bundle small.
   echarts: {
     renderer: 'svg',
     charts: ['LineChart', 'BarChart'],
-    components: ['GridComponent', 'TooltipComponent', 'AxisPointerComponent', 'TitleComponent']
+    components: ['GridComponent', 'TooltipComponent', 'AxisPointerComponent']
   },
 
-  eslint: {
-    config: {
-      stylistic: {
-        commaDangle: 'never',
-        braceStyle: '1tbs'
-      }
-    }
-  },
-
-  // Icons are served by this site only: the ones the scanner finds (plus the weather set, whose
-  // names are built at runtime) are compiled into the client bundle, the collections are bundled
-  // for server rendering, and nothing is ever fetched from api.iconify.design.
+  // The layer bundles `lucide`; this app also draws its weather icons from `meteocons`, so the
+  // server bundle is restated with both. The weather set's names are built at runtime, where the
+  // scanner cannot see them, and are listed for the client bundle by hand. Nothing is ever
+  // fetched from api.iconify.design (the layer's `fallbackToApi: false`).
   icon: {
-    clientBundle: { scan: true, icons: CONDITION_ICONS },
-    serverBundle: { collections: ['lucide', 'meteocons'] },
-    fallbackToApi: false
+    clientBundle: { icons: CONDITION_ICONS },
+    serverBundle: { collections: ['lucide', 'meteocons'] }
   }
 })

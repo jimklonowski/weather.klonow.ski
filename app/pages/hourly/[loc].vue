@@ -49,27 +49,33 @@ useSeoMeta({
         v-for="day in days"
         :id="`d-${day.date}`"
         :key="day.date"
-        class="scroll-mt-32 overflow-hidden rounded-2xl border border-default bg-default"
+        class="flex scroll-mt-32 flex-col gap-2.5"
       >
-        <h2 class="border-b border-default bg-elevated/50 px-5 py-3 font-display font-semibold text-highlighted sm:px-7">
-          {{ relativeDayLabel(day.hours[0]!.time, timezone, now, 'long') }}
-          <span class="ms-1 text-sm font-normal text-muted">{{ formatLongDate(day.hours[0]!.time, timezone) }}</span>
-        </h2>
-        <div class="overflow-x-auto">
-          <table class="w-full table-fixed text-sm">
-            <thead class="text-xs text-muted">
-              <tr class="border-b border-default">
+        <TuiHeader
+          as="h2"
+          :label="relativeDayLabel(day.hours[0]!.time, timezone, now, 'long')"
+          fill
+        >
+          <span class="text-meta text-faint">{{ formatLongDate(day.hours[0]!.time, timezone) }}</span>
+        </TuiHeader>
+        <div class="overflow-x-auto border border-line bg-raised">
+          <table class="w-full table-fixed text-row">
+            <thead class="tui-label">
+              <tr class="border-b border-line bg-inset">
                 <th
                   scope="col"
-                  class="w-17 py-2 ps-5 pe-2 text-start font-medium sm:w-28 sm:ps-7"
+                  class="w-17 py-2 ps-3.5 pe-2 text-start font-medium sm:w-28 sm:ps-5"
                 >
                   Time
                 </th>
+                <!-- On a phone the icon alone names the conditions (the words are still there for a
+                     screen reader): in a mono face "Partly cloudy" is wider than the column, and
+                     ran into the temperature beside it. Wind takes the slack instead. -->
                 <th
                   scope="col"
-                  class="p-2 text-start font-medium"
+                  class="w-11 p-2 text-start font-medium sm:w-auto"
                 >
-                  Conditions
+                  <span class="max-sm:sr-only">Conditions</span>
                 </th>
                 <th
                   scope="col"
@@ -91,25 +97,25 @@ useSeoMeta({
                 </th>
                 <th
                   scope="col"
-                  class="w-28 py-2 ps-2 pe-5 text-end font-medium sm:w-40 md:pe-2"
+                  class="py-2 ps-2 pe-3.5 text-end font-medium sm:w-40 md:pe-2"
                 >
                   Wind
                 </th>
                 <th
                   scope="col"
-                  class="hidden w-28 py-2 ps-2 pe-7 text-end font-medium md:table-cell lg:pe-2"
+                  class="hidden w-28 py-2 ps-2 pe-5 text-end font-medium md:table-cell lg:pe-2"
                 >
                   Humidity
                 </th>
                 <th
                   scope="col"
-                  class="hidden w-24 py-2 ps-2 pe-7 text-end font-medium lg:table-cell"
+                  class="hidden w-24 py-2 ps-2 pe-5 text-end font-medium lg:table-cell"
                 >
                   UV
                 </th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-default tabular-nums">
+            <tbody class="divide-y divide-line-soft">
               <template
                 v-for="row in day.rows"
                 :key="`${row.kind}-${row.time}`"
@@ -117,11 +123,11 @@ useSeoMeta({
                 <tr v-if="row.kind === 'hour'">
                   <th
                     scope="row"
-                    class="py-2 ps-5 pe-2 text-start font-medium whitespace-nowrap text-highlighted sm:ps-7"
+                    class="py-1.5 ps-3.5 pe-2 text-start font-normal whitespace-nowrap text-hi sm:ps-5"
                   >
                     {{ format.hour(row.hour.time, timezone) }}
                   </th>
-                  <td class="p-2">
+                  <td class="px-2 py-1.5">
                     <span class="flex items-center gap-2">
                       <WeatherIcon
                         :condition="row.hour.condition"
@@ -129,49 +135,49 @@ useSeoMeta({
                         decorative
                         class="size-7"
                       />
-                      <span class="text-default">{{ conditionLabel(row.hour.condition, row.hour.isDay) }}</span>
+                      <span class="text-body max-sm:sr-only">{{ conditionLabel(row.hour.condition, row.hour.isDay) }}</span>
                     </span>
                   </td>
-                  <td class="p-2 text-end font-display text-base font-semibold text-highlighted">
+                  <td class="px-2 py-1.5 text-end num-display text-title">
                     {{ format.temperature(row.hour.temperature) }}
                   </td>
-                  <td class="hidden p-2 text-end text-muted sm:table-cell">
+                  <td class="hidden px-2 py-1.5 text-end text-muted sm:table-cell">
                     {{ format.temperature(row.hour.apparentTemperature) }}
                   </td>
-                  <td class="p-2 text-end whitespace-nowrap">
-                    <span :class="(row.hour.precipitationProbability ?? 0) >= 20 ? 'font-semibold text-cool' : 'text-muted'">{{ format.percent(row.hour.precipitationProbability) }}</span>
+                  <td class="px-2 py-1.5 text-end whitespace-nowrap">
+                    <span :class="(row.hour.precipitationProbability ?? 0) >= 20 ? 'text-accent' : 'text-muted'">{{ format.percent(row.hour.precipitationProbability) }}</span>
                     <span
                       v-if="(row.hour.precipitation ?? 0) > 0"
-                      class="ms-1 hidden text-xs text-muted sm:inline"
+                      class="ms-1 hidden text-meta text-muted sm:inline"
                     >{{ format.precipitation(row.hour.precipitation) }}</span>
                   </td>
-                  <td class="py-2 ps-2 pe-5 text-end whitespace-nowrap text-default md:pe-2">
+                  <td class="py-1.5 ps-2 pe-3.5 text-end whitespace-nowrap text-body md:pe-2">
                     {{ format.wind(row.hour.windSpeed, false) }}
-                    <span class="text-xs text-muted">{{ format.labels.value.wind }} {{ format.direction(row.hour.windDirection) }}</span>
+                    <span class="text-meta text-muted">{{ format.labels.value.wind }} {{ format.direction(row.hour.windDirection) }}</span>
                   </td>
-                  <td class="hidden py-2 ps-2 pe-7 text-end text-muted md:table-cell lg:pe-2">
+                  <td class="hidden py-1.5 ps-2 pe-5 text-end text-muted md:table-cell lg:pe-2">
                     {{ format.percent(row.hour.humidity) }}
                   </td>
-                  <td class="hidden py-2 ps-2 pe-7 text-end text-muted lg:table-cell">
+                  <td class="hidden py-1.5 ps-2 pe-5 text-end text-muted lg:table-cell">
                     {{ row.hour.uvIndex === null ? '—' : Math.round(row.hour.uvIndex) }}
                   </td>
                 </tr>
                 <tr
                   v-else
-                  class="bg-elevated/40"
+                  class="bg-inset"
                 >
                   <td
                     colspan="2"
-                    class="py-2 ps-5 pe-2 sm:ps-7"
+                    class="py-1.5 ps-3.5 pe-2 sm:ps-5"
                   >
-                    <span class="flex items-center gap-2">
-                      <span class="min-w-12 font-medium whitespace-nowrap text-highlighted sm:w-21">{{ format.time(row.time, timezone) }}</span>
+                    <span class="flex items-center gap-2 whitespace-nowrap">
+                      <span class="min-w-12 text-hi sm:w-21">{{ format.time(row.time, timezone) }}</span>
                       <UIcon
                         :name="SUN_EVENTS[row.kind].icon"
                         aria-hidden="true"
-                        class="size-7 shrink-0 drop-shadow-xs dark:drop-shadow-none"
+                        class="size-7 shrink-0 in-data-[mode=paper]:drop-shadow-[0_0_1px_var(--color-muted)]"
                       />
-                      <span class="font-medium text-warm">{{ SUN_EVENTS[row.kind].label }}</span>
+                      <span class="text-label font-medium tracking-[0.14em] text-warn uppercase">{{ SUN_EVENTS[row.kind].label }}</span>
                     </span>
                   </td>
                   <!-- Empty cells mirror the hour rows so the row keeps its full width at every breakpoint. -->

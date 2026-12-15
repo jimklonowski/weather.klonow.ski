@@ -22,41 +22,42 @@ function midday(day: DailyForecast): number {
 </script>
 
 <template>
-  <section class="rounded-2xl border border-default bg-default p-5 sm:px-7">
-    <div class="flex items-baseline justify-between gap-4">
-      <h2 class="font-display text-lg font-semibold text-highlighted">
-        10 Day
-      </h2>
+  <section class="flex flex-col gap-2.5">
+    <TuiHeader
+      as="h2"
+      label="10 day"
+      fill
+    >
       <NuxtLink
         v-if="to"
         :to="to"
-        class="text-sm font-medium text-primary underline-offset-2 hover:underline"
+        class="tap text-meta text-accent transition-colors hover:text-accent-hover"
       >
-        Full forecast
+        full forecast →
       </NuxtLink>
-    </div>
+    </TuiHeader>
 
-    <ul class="mt-2 divide-y divide-default">
+    <ul class="divide-y divide-line-soft border border-line bg-raised px-3.5 sm:px-5">
       <li
         v-for="day in days"
         :key="day.date"
-        class="grid min-h-11 grid-cols-[3.75rem_2rem_3rem_2.25rem_minmax(2.5rem,1fr)_2.25rem] items-center gap-2 py-1.5 sm:gap-3"
+        class="grid min-h-11 grid-cols-[4rem_2rem_2.75rem_2.25rem_minmax(2.5rem,1fr)_2.25rem] items-center gap-2 py-1.5 sm:gap-3"
       >
         <span class="leading-tight">
-          <span class="block font-semibold text-highlighted">{{ relativeDayLabel(midday(day), timezone, now) }}</span>
-          <span class="block text-xs text-muted">{{ formatMonthDay(midday(day), timezone) }}</span>
+          <span class="block font-medium text-hi">{{ relativeDayLabel(midday(day), timezone, now) }}</span>
+          <span class="block text-meta text-muted">{{ formatMonthDay(midday(day), timezone) }}</span>
         </span>
         <WeatherIcon
           :condition="day.condition"
           class="size-8"
         />
         <span
-          class="text-xs font-semibold tabular-nums"
-          :class="(day.precipitationProbabilityMax ?? 0) >= 20 ? 'text-cool' : 'text-dimmed'"
+          class="text-end text-meta"
+          :class="(day.precipitationProbabilityMax ?? 0) >= 20 ? 'text-accent' : 'text-faint'"
           :aria-label="`${format.percent(day.precipitationProbabilityMax)} chance of precipitation, ${conditionLabel(day.condition)}`"
         >{{ format.percent(day.precipitationProbabilityMax) }}</span>
         <span
-          class="text-end text-muted tabular-nums"
+          class="text-end text-muted"
           :aria-label="`Low ${format.temperature(day.temperatureMin)}`"
         >{{ format.temperature(day.temperatureMin) }}</span>
         <TemperatureRange
@@ -64,7 +65,7 @@ function midday(day: DailyForecast): number {
           :extent="extent"
         />
         <span
-          class="font-semibold text-highlighted tabular-nums"
+          class="font-medium text-hi"
           :aria-label="`High ${format.temperature(day.temperatureMax)}`"
         >{{ format.temperature(day.temperatureMax) }}</span>
       </li>

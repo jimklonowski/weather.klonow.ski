@@ -32,79 +32,82 @@ const saved = computed(() => {
   }).slice(0, 8)
 })
 
+// A place card: the raised surface, its border lit in the accent under the pointer.
+const PLACE = 'block border border-line bg-raised px-3.5 py-2.5 transition-colors hover:border-line-accent hover:bg-row-hover'
+
 useSeoMeta({ title: 'Weather, without the noise' })
 </script>
 
 <template>
-  <UContainer class="py-10 sm:py-16">
-    <div class="mx-auto max-w-2xl text-center">
-      <AppLogo class="mx-auto size-16" />
-      <h1 class="mt-6 font-display text-4xl font-semibold tracking-tight text-balance text-highlighted sm:text-5xl">
+  <UContainer class="flex flex-col gap-8 py-8 sm:py-12">
+    <div class="flex max-w-2xl flex-col items-start gap-4">
+      <AppLogo class="size-12 border border-line-accent" />
+      <h1 class="num-display text-display leading-tight text-balance sm:text-giant">
         Weather, without the noise.
       </h1>
-      <p class="mt-4 text-lg text-pretty text-muted">
+      <p class="text-pretty text-dim">
         Current conditions, hour-by-hour and 10-day forecasts, radar and official alerts. No ads, no tracking, no account.
       </p>
-      <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
-        <UButton
-          label="Use my location"
-          icon="i-lucide-locate-fixed"
-          size="xl"
-          :loading="locating"
+      <div class="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          class="tui-btn tui-btn-accent min-h-10 px-4"
+          :disabled="locating"
           @click="locate"
-        />
-        <span class="text-sm text-muted">or search for a place above</span>
+        >
+          <UIcon
+            :name="locating ? 'i-lucide-loader-circle' : 'i-lucide-locate-fixed'"
+            class="size-4"
+            :class="{ 'animate-spin motion-reduce:animate-none': locating }"
+          />
+          Use my location
+        </button>
+        <span class="text-small text-muted">or search for a place above</span>
       </div>
     </div>
 
     <section
       v-if="saved.length"
-      class="mx-auto mt-12 max-w-4xl"
-      aria-labelledby="saved-heading"
+      class="flex flex-col gap-2.5"
     >
-      <h2
-        id="saved-heading"
-        class="text-sm font-medium text-muted"
-      >
-        Your places
-      </h2>
-      <ul class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <TuiHeader
+        as="h2"
+        label="Your places"
+        fill
+      />
+      <ul class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-8">
         <li
           v-for="location in saved"
           :key="location.id"
         >
           <NuxtLink
             :to="`/today/${encodeURI(location.id)}`"
-            class="block rounded-2xl border border-default bg-default px-4 py-3 outline-primary transition-colors hover:border-accented focus-visible:outline-2 focus-visible:outline-offset-2"
+            :class="PLACE"
           >
-            <span class="block truncate font-semibold text-highlighted">{{ formatLocationName(location) }}</span>
-            <span class="block truncate text-sm text-muted">{{ formatLocationRegion(location) || 'Saved place' }}</span>
+            <span class="block truncate text-hi">{{ formatLocationName(location) }}</span>
+            <span class="block truncate text-meta text-muted">{{ formatLocationRegion(location) || 'Saved place' }}</span>
           </NuxtLink>
         </li>
       </ul>
     </section>
 
-    <section
-      class="mx-auto mt-12 max-w-4xl"
-      aria-labelledby="cities-heading"
-    >
-      <h2
-        id="cities-heading"
-        class="text-sm font-medium text-muted"
-      >
-        Or start with a city
-      </h2>
-      <ul class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+    <section class="flex flex-col gap-2.5">
+      <TuiHeader
+        as="h2"
+        label="Or start with a city"
+        fill
+      />
+      <ul class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5 2xl:grid-cols-10">
         <li
           v-for="city in cities"
           :key="city.token"
         >
           <NuxtLink
             :to="`/today/${city.token}`"
-            class="block rounded-2xl border border-default bg-default px-4 py-3 outline-primary transition-colors hover:border-accented focus-visible:outline-2 focus-visible:outline-offset-2"
+            :class="PLACE"
           >
-            <span class="block truncate font-semibold text-highlighted">{{ city.name }}</span>
-            <span class="block truncate text-sm text-muted">{{ city.region }}</span>
+            <span class="block truncate text-hi">{{ city.name }}</span>
+            <span class="block truncate text-meta text-muted">{{ city.region }}</span>
           </NuxtLink>
         </li>
       </ul>

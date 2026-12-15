@@ -6,7 +6,8 @@ export default defineEventHandler(async (event): Promise<RadarFrameSet> => {
     const frames = await getRadarFrames(event)
     setCacheHeaders(event, 30, CACHE_TTL.radar.maxAge)
     return frames
-  } catch (error) {
+  }
+  catch (error) {
     throw toApiError(error)
   }
 })

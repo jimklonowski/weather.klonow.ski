@@ -1,5 +1,4 @@
 import { defineStore, skipHydrate } from 'pinia'
-import { useLocalStorage } from '@vueuse/core'
 import type { WeatherLocation } from '#shared/types/weather'
 
 const MAX_RECENTS = 6

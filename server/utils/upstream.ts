@@ -39,7 +39,8 @@ export async function fetchUpstream<T>(url: string, options: UpstreamOptions): P
       retryDelay: 250,
       retryStatusCodes: [408, 425, 429, 500, 502, 503, 504]
     })
-  } catch (error) {
+  }
+  catch (error) {
     throw classify(options.provider, error)
   }
 }

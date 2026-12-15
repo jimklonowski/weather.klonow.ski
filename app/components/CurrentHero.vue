@@ -42,73 +42,89 @@ const outlook = computed(() => {
   }
   return parts.join(' ')
 })
+
+// The two provenance tags: a measurement wears the accent, a model value does not.
+const TAG = 'inline-flex shrink-0 items-center gap-1.5 border px-1.5 py-0.5 text-micro font-medium tracking-[0.14em] uppercase'
 </script>
 
 <template>
   <section
     aria-label="Current conditions"
-    class="flex flex-wrap items-end gap-x-12 gap-y-6 rounded-2xl border border-default bg-default p-5 sm:p-7"
+    class="flex flex-col gap-2.5"
   >
-    <div class="min-w-0 flex-1 basis-96 space-y-4">
-      <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-muted">
-        <span
-          v-if="resolved.observation"
-          class="rounded-full bg-observed-ground px-2.5 py-0.5 text-xs font-semibold text-observed"
-        >Observed</span>
-        <UTooltip
-          v-else
-          text="No recent station report nearby. These values come from the forecast model."
-        >
+    <TuiHeader
+      label="Now"
+      fill
+    />
+    <!-- Two cells ruled by a 1px line: the grid's own background shows through the gap. -->
+    <div
+      class="grid gap-px border border-line bg-line"
+      :class="{ 'lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]': outlook }"
+    >
+      <div class="flex flex-col gap-4 bg-raised p-4 sm:p-5">
+        <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-small text-muted">
           <span
-            class="cursor-help rounded-full bg-elevated px-2.5 py-0.5 text-xs font-semibold text-toned"
-            tabindex="0"
-          >Model estimate</span>
-        </UTooltip>
-        <span v-if="resolved.observation">
-          {{ resolved.observation.station.name }} ({{ resolved.observation.station.id }}) · {{ asOf }}
-        </span>
-        <span v-else>{{ current.source.name }} · {{ asOf }}</span>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <WeatherIcon
-          :condition="current.condition"
-          :is-day="current.isDay"
-          animated
-          decorative
-          class="size-24 sm:size-28"
-        />
-        <p class="font-display text-8xl leading-none font-medium tracking-tighter text-highlighted tabular-nums sm:text-9xl">
-          {{ format.temperature(current.temperature) }}
-        </p>
-        <div class="space-y-1">
-          <p class="text-xl font-semibold text-highlighted">
-            {{ conditionLabel(current.condition, current.isDay) }}
-          </p>
-          <p class="text-muted">
-            Feels like <span class="font-semibold text-default">{{ format.temperature(current.apparentTemperature) }}</span>
-          </p>
-          <p
-            v-if="today"
-            class="text-muted"
+            v-if="resolved.observation"
+            :class="[TAG, 'border-line-accent bg-accent-bg text-accent']"
           >
-            High <span class="font-semibold text-warm">{{ format.temperature(today.temperatureMax) }}</span>
-            · Low <span class="font-semibold text-cool">{{ format.temperature(today.temperatureMin) }}</span>
+            <span class="glow-dot size-1.5 rounded-full bg-accent" />
+            Observed
+          </span>
+          <UTooltip
+            v-else
+            text="No recent station report nearby. These values come from the forecast model."
+          >
+            <span
+              :class="[TAG, 'cursor-help border-line-input text-dim']"
+              tabindex="0"
+            >Model estimate</span>
+          </UTooltip>
+          <span v-if="resolved.observation">
+            {{ resolved.observation.station.name }} ({{ resolved.observation.station.id }}) · {{ asOf }}
+          </span>
+          <span v-else>{{ current.source.name }} · {{ asOf }}</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
+          <WeatherIcon
+            :condition="current.condition"
+            :is-day="current.isDay"
+            animated
+            decorative
+            class="size-16 sm:size-20"
+          />
+          <p class="num-display text-giant leading-none">
+            {{ format.temperature(current.temperature) }}
           </p>
+          <div class="flex flex-col gap-0.5">
+            <p class="num-display text-head leading-tight">
+              {{ conditionLabel(current.condition, current.isDay) }}
+            </p>
+            <p class="text-small text-muted">
+              Feels like <span class="text-hi">{{ format.temperature(current.apparentTemperature) }}</span>
+            </p>
+            <p
+              v-if="today"
+              class="text-small text-muted"
+            >
+              High <span class="text-warn">{{ format.temperature(today.temperatureMax) }}</span>
+              · Low <span class="text-accent">{{ format.temperature(today.temperatureMin) }}</span>
+            </p>
+          </div>
         </div>
       </div>
-    </div>
 
-    <div
-      v-if="outlook"
-      class="min-w-0 flex-1 basis-72 space-y-1.5 rounded-xl bg-muted p-4"
-    >
-      <h2 class="text-xs font-semibold tracking-wide text-muted uppercase">
-        Today · Forecast
-      </h2>
-      <p class="text-pretty text-default">
-        {{ outlook }}
-      </p>
+      <div
+        v-if="outlook"
+        class="flex flex-col gap-2 bg-raised p-4 sm:p-5"
+      >
+        <h2 class="tui-label">
+          Today · Forecast
+        </h2>
+        <p class="text-pretty text-body">
+          {{ outlook }}
+        </p>
+      </div>
     </div>
   </section>
 </template>

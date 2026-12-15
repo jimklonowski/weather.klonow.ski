@@ -36,27 +36,27 @@ useSeoMeta({
     @retry="refresh()"
   >
     <template #default="{ bundle }">
-      <section class="overflow-hidden rounded-2xl border border-default bg-default">
+      <section class="border border-line bg-raised">
         <details
           v-for="(day, index) in days"
           :key="day.date"
           :open="index === 0"
-          class="group border-b border-default last:border-b-0"
+          class="group border-b border-line-soft last:border-b-0"
         >
-          <summary class="grid cursor-pointer list-none grid-cols-[4.5rem_2.25rem_minmax(0,1fr)_2.75rem_2.25rem_minmax(2.5rem,7rem)_2.25rem_1.25rem] items-center gap-2 px-4 py-2.5 outline-primary hover:bg-elevated/50 focus-visible:outline-2 focus-visible:-outline-offset-2 sm:gap-3 sm:px-7 [&::-webkit-details-marker]:hidden">
-            <span>
-              <span class="block font-semibold text-highlighted">{{ relativeDayLabel(midday(day), timezone, now) }}</span>
-              <span class="block text-xs text-muted">{{ formatMonthDay(midday(day), timezone) }}</span>
+          <summary class="grid min-h-11 cursor-pointer list-none grid-cols-[4rem_2rem_minmax(0,1fr)_2.75rem_2.25rem_minmax(2.5rem,7rem)_2.25rem_1rem] items-center gap-2 px-3.5 py-2 transition-colors hover:bg-row-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent sm:gap-3 sm:px-5 [&::-webkit-details-marker]:hidden">
+            <span class="leading-tight">
+              <span class="block font-medium text-hi">{{ relativeDayLabel(midday(day), timezone, now) }}</span>
+              <span class="block text-meta text-muted">{{ formatMonthDay(midday(day), timezone) }}</span>
             </span>
             <WeatherIcon
               :condition="day.condition"
               decorative
-              class="size-9"
+              class="size-8"
             />
-            <span class="truncate text-sm text-default">{{ conditionLabel(day.condition) }}</span>
+            <span class="truncate text-small text-body">{{ conditionLabel(day.condition) }}</span>
             <span
-              class="flex items-center justify-end gap-0.5 text-xs font-semibold tabular-nums"
-              :class="(day.precipitationProbabilityMax ?? 0) >= 20 ? 'text-cool' : 'text-dimmed'"
+              class="flex items-center justify-end gap-0.5 text-meta"
+              :class="(day.precipitationProbabilityMax ?? 0) >= 20 ? 'text-accent' : 'text-faint'"
             >
               <UIcon
                 name="i-lucide-droplet"
@@ -65,7 +65,7 @@ useSeoMeta({
               {{ format.percent(day.precipitationProbabilityMax) }}
             </span>
             <span
-              class="text-end text-muted tabular-nums"
+              class="text-end text-muted"
               :aria-label="`Low ${format.temperature(day.temperatureMin)}`"
             >{{ format.temperature(day.temperatureMin) }}</span>
             <TemperatureRange
@@ -73,87 +73,83 @@ useSeoMeta({
               :extent="extent"
             />
             <span
-              class="font-semibold text-highlighted tabular-nums"
+              class="font-medium text-hi"
               :aria-label="`High ${format.temperature(day.temperatureMax)}`"
             >{{ format.temperature(day.temperatureMax) }}</span>
-            <UIcon
-              name="i-lucide-chevron-down"
-              class="size-4 text-muted transition-transform group-open:rotate-180"
-            />
+            <span
+              aria-hidden="true"
+              class="text-center text-muted group-open:text-accent"
+            ><span class="group-open:hidden">▸</span><span class="hidden group-open:inline">▾</span></span>
           </summary>
 
-          <div class="border-t border-default bg-muted/60 px-4 py-4 sm:px-7">
-            <dl class="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-3 lg:grid-cols-6">
+          <div class="border-t border-line-soft bg-inset px-3.5 py-4 sm:px-5">
+            <dl class="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 lg:grid-cols-6">
               <div>
-                <dt class="text-xs text-muted">
+                <dt class="tui-label">
                   Feels like
                 </dt>
-                <dd class="font-medium text-highlighted">
+                <dd class="text-hi">
                   {{ format.temperature(day.apparentTemperatureMax) }} / {{ format.temperature(day.apparentTemperatureMin) }}
                 </dd>
               </div>
               <div>
-                <dt class="text-xs text-muted">
+                <dt class="tui-label">
                   Precipitation
                 </dt>
-                <dd class="font-medium text-highlighted">
+                <dd class="text-hi">
                   {{ format.precipitation(day.precipitationSum) }}
                   <span
                     v-if="(day.snowfallSum ?? 0) > 0"
-                    class="font-normal text-muted"
+                    class="text-muted"
                   >· snow {{ format.snowfall(day.snowfallSum) }}</span>
                 </dd>
               </div>
               <div>
-                <dt class="text-xs text-muted">
+                <dt class="tui-label">
                   Wind
                 </dt>
-                <dd class="font-medium text-highlighted">
+                <dd class="text-hi">
                   {{ format.wind(day.windSpeedMax) }} {{ format.direction(day.windDirectionDominant) }}
                   <span
                     v-if="day.windGustMax !== null"
-                    class="font-normal text-muted"
+                    class="text-muted"
                   >· gusts {{ format.wind(day.windGustMax, false) }}</span>
                 </dd>
               </div>
               <div>
-                <dt class="text-xs text-muted">
+                <dt class="tui-label">
                   UV index
                 </dt>
-                <dd class="font-medium text-highlighted">
+                <dd class="text-hi">
                   {{ day.uvIndexMax === null ? '—' : Math.round(day.uvIndexMax) }}
                   <span
                     v-if="uvCategory(day.uvIndexMax)"
-                    class="font-normal text-muted"
+                    class="text-muted"
                   >{{ uvCategory(day.uvIndexMax)!.label }}</span>
                 </dd>
               </div>
               <div>
-                <dt class="text-xs text-muted">
+                <dt class="tui-label">
                   Sunrise / sunset
                 </dt>
-                <dd class="font-medium text-highlighted">
+                <dd class="text-hi">
                   {{ day.sunrise ? format.time(day.sunrise, timezone) : '—' }} / {{ day.sunset ? format.time(day.sunset, timezone) : '—' }}
                 </dd>
               </div>
               <div>
-                <dt class="text-xs text-muted">
+                <dt class="tui-label">
                   Daylight
                 </dt>
-                <dd class="font-medium text-highlighted">
+                <dd class="text-hi">
                   {{ formatDuration(day.daylightDuration) }}
                 </dd>
               </div>
             </dl>
             <NuxtLink
               :to="{ path: sectionPath('hourly'), hash: `#d-${day.date}` }"
-              class="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-2 hover:underline"
+              class="tap mt-4 inline-block text-meta text-accent transition-colors hover:text-accent-hover"
             >
-              Hour by hour
-              <UIcon
-                name="i-lucide-arrow-right"
-                class="size-4"
-              />
+              hour by hour →
             </NuxtLink>
           </div>
         </details>

@@ -64,7 +64,8 @@ export const openMeteoGeocoding: GeocodingProvider = {
         query: { id: geocoderId, language: 'en', format: 'json', ...auth }
       })
       return typeof raw?.id === 'number' ? normalizeGeocodingResult(raw) : null
-    } catch (error) {
+    }
+    catch (error) {
       // An unknown id is answered with 404/400: that is "no such place", not an outage.
       if (error instanceof UpstreamError && error.failure === 'rejected') return null
       throw error

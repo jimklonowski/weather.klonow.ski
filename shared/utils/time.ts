@@ -39,7 +39,8 @@ export function isValidTimeZone(timeZone: string | null | undefined): timeZone i
   try {
     new Intl.DateTimeFormat(LOCALE, { timeZone })
     return true
-  } catch {
+  }
+  catch {
     return false
   }
 }

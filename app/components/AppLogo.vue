@@ -1,5 +1,7 @@
 <template>
-  <!-- "Sunrise trace": the baseline is the horizon, the pulse is the sun. -->
+  <!-- "Sunrise trace": the baseline is the horizon, the pulse is the sun. Square, like the rest of
+       the suite (the favicons keep their rounded tile: that frame is the OS's). The logo keeps its
+       own colors in both modes: it is the app's icon, not part of the page's palette. -->
   <svg
     viewBox="0 0 512 512"
     xmlns="http://www.w3.org/2000/svg"
@@ -8,7 +10,6 @@
     <rect
       width="512"
       height="512"
-      rx="112"
       fill="#06101E"
     />
     <path

@@ -7,7 +7,8 @@ export default defineEventHandler(async (event): Promise<SkyResult> => {
     const sky = await getSky(event, lat, lon)
     setCacheHeaders(event, 300, CACHE_TTL.sky.maxAge)
     return sky
-  } catch (error) {
+  }
+  catch (error) {
     throw toApiError(error)
   }
 })

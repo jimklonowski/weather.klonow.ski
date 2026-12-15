@@ -12,41 +12,46 @@ const format = useWeatherFormat()
 </script>
 
 <template>
-  <section class="rounded-2xl border border-default bg-default p-5 sm:px-7">
-    <div class="flex items-baseline justify-between gap-4">
-      <h2 class="font-display text-lg font-semibold text-highlighted">
-        Hourly
-      </h2>
+  <section class="flex flex-col gap-2.5">
+    <TuiHeader
+      as="h2"
+      label="Hourly"
+      fill
+    >
       <NuxtLink
         v-if="to"
         :to="to"
-        class="text-sm font-medium text-primary underline-offset-2 hover:underline"
+        class="tap text-meta text-accent transition-colors hover:text-accent-hover"
       >
-        All hours
+        all hours →
       </NuxtLink>
-    </div>
+    </TuiHeader>
 
     <ol
       v-if="hours.length"
-      class="-mx-2 mt-3 flex overflow-x-auto pb-1"
+      class="flex divide-x divide-line-soft overflow-x-auto border border-line bg-raised"
       tabindex="0"
       aria-label="Hourly forecast"
     >
       <li
         v-for="(hour, index) in hours"
         :key="hour.time"
-        class="flex min-w-16 flex-1 flex-col items-center gap-1.5 px-2 py-1"
+        class="flex min-w-16 flex-1 flex-col items-center gap-1 px-2 py-3"
+        :class="{ 'bg-nav-active': index === 0 }"
       >
-        <span class="text-xs text-muted">{{ index === 0 ? 'Now' : format.hour(hour.time, timezone) }}</span>
+        <span
+          class="text-meta whitespace-nowrap"
+          :class="index === 0 ? 'font-medium tracking-[0.14em] text-accent uppercase' : 'text-muted'"
+        >{{ index === 0 ? 'Now' : format.hour(hour.time, timezone) }}</span>
         <WeatherIcon
           :condition="hour.condition"
           :is-day="hour.isDay"
-          class="size-9"
+          class="size-8"
         />
-        <span class="font-display text-lg font-semibold text-highlighted tabular-nums">{{ format.temperature(hour.temperature) }}</span>
+        <span class="num-display text-stat leading-tight">{{ format.temperature(hour.temperature) }}</span>
         <span
-          class="flex items-center gap-0.5 text-xs font-semibold tabular-nums"
-          :class="(hour.precipitationProbability ?? 0) >= 20 ? 'text-cool' : 'text-dimmed'"
+          class="flex items-center gap-0.5 text-meta"
+          :class="(hour.precipitationProbability ?? 0) >= 20 ? 'text-accent' : 'text-faint'"
         >
           <UIcon
             name="i-lucide-droplet"
@@ -58,7 +63,7 @@ const format = useWeatherFormat()
     </ol>
     <p
       v-else
-      class="mt-3 text-sm text-muted"
+      class="border border-dashed border-line-input p-4 text-small text-muted"
     >
       Hourly data is not available for this location right now.
     </p>

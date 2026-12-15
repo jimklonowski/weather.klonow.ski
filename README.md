@@ -16,7 +16,7 @@ account.
 |---|---|
 | ![Hourly forecast with temperature and precipitation chart](.github/screenshots/hourly.png) | ![10-day forecast with expandable days](.github/screenshots/tenday.png) |
 | **Radar** | **Phone** |
-| ![Observed NEXRAD radar loop on a MapLibre map](.github/screenshots/radar.png) | <img src=".github/screenshots/today-phone.png" alt="Today page at phone width" width="260"> |
+| ![Observed NEXRAD radar loop on a MapLibre map](.github/screenshots/radar.png) | <img src=".github/screenshots/today-phone.png" alt="Today page at phone width, in paper mode" width="260"> |
 
 ## What it does
 
@@ -37,8 +37,8 @@ account.
   while a page is open.
 - **Location search** with autocomplete, "use my location", recent places and favorites. Every location
   page has a shareable URL such as `/today/chicago-illinois-us-g4887398` or `/today/41.85,-87.65`.
-- **Settings**: units (US or metric presets, or each unit on its own), 12 or 24 hour clock, light or
-  dark theme.
+- **Settings**: units (US or metric presets, or each unit on its own), 12 or 24 hour clock, and the
+  dark or paper mode shared by every app on klonow.ski.
 
 Three things it is careful about:
 
@@ -90,6 +90,12 @@ icons are [Lucide](https://lucide.dev/) (ISC).
 Nuxt 4, Nuxt UI 4 and Tailwind CSS 4, TypeScript, Pinia, VueUse, Zod, Apache ECharts, MapLibre GL JS,
 Vitest. Deployed on Cloudflare Workers, with Workers KV as the cache and Workers rate limiting on the
 API.
+
+The theme, fonts, Nuxt UI setup, Workers preset, lint style and the shared components (`SuiteApp`,
+`SuiteSwitcher`, `SuiteModeToggle`, `TuiHeader`, `TuiTabs`) come from the klonow.ski suite's base layer,
+[`@klonowski/base`](https://github.com/jimklonowski/base.klonow.ski), installed from GitHub at the tag
+in `package.json`. This app's accent is `ice`. Colors are only ever the layer's tokens, the chart and
+the base map included, so every page follows both modes.
 
 ## Architecture
 
@@ -146,6 +152,19 @@ DEV_TLS_KEY=./certs/local.example.com-key.pem
 ```
 
 With none of them set, `pnpm dev` is plain http on localhost.
+
+### Working on the base layer
+
+To take a new release of the layer, change the tag in `package.json` and run `pnpm install`. To work
+on the layer and see it here, clone it beside this folder and link it:
+
+```bash
+pnpm link ../base.klonow.ski
+pnpm dev
+```
+
+The link is one `overrides` line that pnpm adds to `pnpm-workspace.yaml`. Do not commit it: delete the
+line and run `pnpm install` to go back to the released package.
 
 ## Configuration
 

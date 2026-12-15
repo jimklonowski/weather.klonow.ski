@@ -325,7 +325,8 @@ function spells(intervals: Interval[]): Spell[] {
     if (last && last.wet === wet[i]) {
       last.hours.push(interval)
       last.end = interval.end
-    } else {
+    }
+    else {
       result.push({ wet: wet[i]!, hours: [interval], start: interval.start, end: interval.end, open: false })
     }
   })
@@ -421,7 +422,8 @@ function precipitationRules(context: Context): void {
     if (kind === 'ice') {
       const label = spell.hours.some(hour => hour.over.condition === 'sleet') ? 'Wintry mix' : 'Freezing rain'
       emit('ice', 'warning', `${label} starts ${when}`, sentence('Roads and sidewalks may turn icy.', until(spell) && `It lasts ${until(spell)}.`))
-    } else if (kind === 'storm') {
+    }
+    else if (kind === 'storm') {
       const storms = stormSpan(spell)!
       const window = storms.end - storms.start <= HOUR
         ? `around ${hourLabel(clock, storms.start)}`
@@ -430,12 +432,14 @@ function precipitationRules(context: Context): void {
         storms.start > spell.start && `Rain starts ${when}.`,
         'Head indoors when you hear thunder.'
       ))
-    } else if (kind === 'snow') {
+    }
+    else if (kind === 'snow') {
       const light = snow < 0.5
       emit('snow', light ? 'notice' : 'warning', `${light ? 'Light snow' : 'Snow'} starts ${when}`, light
         ? 'Little or no accumulation expected.'
         : sentence(`About ${format.snowfall(snow)}`, spell.open ? 'expected, with more to follow.' : `by ${hourLabel(clock, spell.end)}.`))
-    } else {
+    }
+    else {
       const light = rain < 1
       emit('rain', 'notice', light ? `A few showers ${when}` : `Rain starts ${when}`, sentence(
         'Bring an umbrella.',
@@ -519,7 +523,8 @@ function temperatureRules(context: Context): void {
       const advice = base <= RULES.temperatureDrop.alreadyCold ? 'Add a layer' : 'Bring a jacket'
       emit('temperature-drop', 'notice', `About ${degrees}° colder by ${format.hour(by.time)}`,
         `${advice}: ${format.temperature(base)} now, ${format.temperature(by.temperature)} then.`)
-    } else if (warmest && warmest.temperature - base >= RULES.temperatureRise.change && base <= RULES.temperatureRise.coldStart) {
+    }
+    else if (warmest && warmest.temperature - base >= RULES.temperatureRise.change && base <= RULES.temperatureRise.coldStart) {
       const degrees = format.degrees(warmest.temperature) - format.degrees(base)
       emit('temperature-rise', 'notice', `About ${degrees}° warmer by ${format.hour(warmest.time)}`,
         `Dress in layers: ${format.temperature(base)} now, ${format.temperature(warmest.temperature)} then.`)
@@ -628,7 +633,8 @@ function conditionRules(context: Context): void {
       const lasts = last + 1 < near.length
       emit('fog', 'warning', lasts ? `Dense fog until about ${hourLabel(clock, clearsAt)}` : 'Dense fog for most of the day',
         sentence(visibility, 'Allow extra travel time.'))
-    } else if (bank.length >= 2) {
+    }
+    else if (bank.length >= 2) {
       const startsAt = new Date(near[firstFog]!.time).getTime()
       emit('fog', 'notice', `Dense fog likely ${dayPart(clock, startsAt)}`,
         sentence(`From around ${hourLabel(clock, startsAt)}.`, visibility, 'Allow extra travel time.'))
@@ -643,7 +649,8 @@ function conditionRules(context: Context): void {
       const unhealthy = air.usAqi >= RULES.airQuality.unhealthy
       emit('air-quality', unhealthy ? 'warning' : 'notice', `Air quality is ${describe(air.usAqi)}`,
         `Modelled US AQI of ${Math.round(air.usAqi)}. ${unhealthy ? 'Limit time outdoors.' : 'Take it easy outdoors if you are sensitive to it.'}`)
-    } else {
+    }
+    else {
       const worst = air.hourly
         .filter((step) => {
           const time = new Date(step.time).getTime()

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 const settings = useSettingsStore()
-const colorMode = useColorMode()
 
 const preset = computed({
   get: () => settings.preset,
@@ -14,13 +13,6 @@ const presetOptions = computed(() => [
   { label: 'Metric', value: 'metric' as const },
   ...(settings.preset === 'custom' ? [{ label: 'Custom', value: 'custom' as const }] : [])
 ])
-
-const theme = computed({
-  get: () => colorMode.preference as 'system' | 'light' | 'dark',
-  set: (value) => {
-    colorMode.preference = value
-  }
-})
 </script>
 
 <template>
@@ -28,19 +20,25 @@ const theme = computed({
     title="Settings"
     description="Saved in this browser only. No account needed."
   >
-    <UButton
-      icon="i-lucide-settings-2"
-      color="neutral"
-      variant="ghost"
+    <button
+      type="button"
+      class="tui-btn h-10"
       aria-label="Settings"
-    />
+    >
+      <UIcon
+        name="i-lucide-settings-2"
+        class="size-4"
+      />
+    </button>
 
     <template #body>
-      <div class="space-y-8">
-        <section class="space-y-3">
-          <h3 class="text-xs font-semibold tracking-wide text-muted uppercase">
-            Units
-          </h3>
+      <div class="flex flex-col gap-8">
+        <section class="flex flex-col gap-3">
+          <TuiHeader
+            as="h3"
+            label="Units"
+            fill
+          />
           <SegmentedControl
             v-model="preset"
             label="Preset"
@@ -79,32 +77,38 @@ const theme = computed({
           />
         </section>
 
-        <section class="space-y-3">
-          <h3 class="text-xs font-semibold tracking-wide text-muted uppercase">
-            Time
-          </h3>
+        <section class="flex flex-col gap-3">
+          <TuiHeader
+            as="h3"
+            label="Time"
+            fill
+          />
           <SegmentedControl
             :model-value="settings.clock"
             label="Clock"
             :options="[{ label: '12-hour', value: '12h' }, { label: '24-hour', value: '24h' }]"
             @update:model-value="settings.setClock($event)"
           />
-          <p class="text-sm text-muted">
+          <p class="text-small text-muted">
             Times are always shown in the time zone of the place you are viewing.
           </p>
         </section>
 
-        <section class="space-y-3">
-          <h3 class="text-xs font-semibold tracking-wide text-muted uppercase">
-            Appearance
-          </h3>
-          <ClientOnly>
-            <SegmentedControl
-              v-model="theme"
-              label="Theme"
-              :options="[{ label: 'System', value: 'system' }, { label: 'Light', value: 'light' }, { label: 'Dark', value: 'dark' }]"
-            />
-          </ClientOnly>
+        <!-- The reader's dark/paper mode is the suite's, not this app's: one cookie for every app
+             on the domain (SuiteModeToggle, base layer). The header has the same control. -->
+        <section class="flex flex-col gap-3">
+          <TuiHeader
+            as="h3"
+            label="Display"
+            fill
+          />
+          <div class="flex items-center justify-between gap-4">
+            <span class="text-small text-dim">Mode</span>
+            <SuiteModeToggle />
+          </div>
+          <p class="text-small text-muted">
+            Used by every app on klonow.ski.
+          </p>
         </section>
       </div>
     </template>

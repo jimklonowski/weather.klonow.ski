@@ -7,7 +7,8 @@ export default defineEventHandler(async (event): Promise<{ results: WeatherLocat
     const results = await searchLocations(event, q)
     setCacheHeaders(event, CACHE_TTL.search.maxAge)
     return { results }
-  } catch (error) {
+  }
+  catch (error) {
     throw toApiError(error)
   }
 })

@@ -51,31 +51,32 @@ function toggleFavorite() {
 </script>
 
 <template>
-  <UContainer class="space-y-5 py-5">
+  <UContainer class="flex flex-col gap-5 py-4 sm:py-5">
     <template v-if="bundle && location">
       <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div class="min-w-0">
-          <p class="text-sm font-medium text-muted">
+          <p class="tui-label">
             {{ heading }}
           </p>
-          <div class="flex items-center gap-1">
-            <h1 class="font-display text-2xl font-semibold tracking-tight text-highlighted sm:text-3xl">
+          <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h1 class="num-display text-hero leading-tight sm:text-big">
               {{ name }}
             </h1>
-            <UTooltip :text="isFavorite ? 'Remove from favorites' : 'Add to favorites'">
-              <UButton
-                icon="i-lucide-star"
-                :color="isFavorite ? 'primary' : 'neutral'"
-                :variant="isFavorite ? 'soft' : 'ghost'"
-                :aria-label="isFavorite ? `Remove ${location.name} from favorites` : `Add ${location.name} to favorites`"
-                :aria-pressed="isFavorite"
-                @click="toggleFavorite"
-              />
-            </UTooltip>
+            <button
+              type="button"
+              class="tui-btn"
+              :class="{ 'tui-btn-accent': isFavorite }"
+              :aria-label="isFavorite ? `Remove ${location.name} from favorites` : `Add ${location.name} to favorites`"
+              :aria-pressed="isFavorite"
+              @click="toggleFavorite"
+            >
+              <span aria-hidden="true">{{ isFavorite ? '★' : '☆' }}</span>
+              {{ isFavorite ? 'Saved' : 'Save' }}
+            </button>
           </div>
         </div>
-        <p class="text-sm text-muted">
-          <span v-if="region">{{ region }} · </span>Local time {{ localTime }}
+        <p class="text-small text-muted">
+          <span v-if="region">{{ region }} · </span>Local time <span class="text-dim">{{ localTime }}</span>
         </p>
       </div>
 
@@ -93,38 +94,35 @@ function toggleFavorite() {
       />
     </template>
 
-    <UCard
+    <div
       v-else-if="failed"
-      class="mx-auto mt-10 max-w-lg text-center"
+      class="mx-auto mt-8 flex w-full max-w-lg flex-col items-start gap-3 border border-dashed border-line-input p-5"
     >
-      <UIcon
-        name="i-lucide-cloud-off"
-        class="mx-auto size-10 text-muted"
-      />
-      <h1 class="mt-3 font-display text-xl font-semibold text-highlighted">
+      <h1 class="text-prose font-medium tracking-[0.12em] text-warn uppercase">
         The forecast could not be loaded
       </h1>
-      <p class="mt-1 text-sm text-muted">
+      <p class="text-small text-muted">
         The weather provider is not responding right now. This is usually brief.
       </p>
-      <UButton
-        label="Try again"
-        icon="i-lucide-rotate-cw"
-        class="mt-4"
+      <button
+        type="button"
+        class="tui-btn tui-btn-accent"
         @click="$emit('retry')"
-      />
-    </UCard>
+      >
+        ⟳ Try again
+      </button>
+    </div>
 
     <div
       v-else
-      class="space-y-5"
+      class="flex flex-col gap-5"
       aria-busy="true"
       aria-label="Loading forecast"
     >
       <USkeleton class="h-10 w-72" />
-      <USkeleton class="h-56 w-full rounded-2xl" />
-      <USkeleton class="h-40 w-full rounded-2xl" />
-      <USkeleton class="h-96 w-full rounded-2xl" />
+      <USkeleton class="h-56 w-full" />
+      <USkeleton class="h-40 w-full" />
+      <USkeleton class="h-96 w-full" />
     </div>
   </UContainer>
 </template>

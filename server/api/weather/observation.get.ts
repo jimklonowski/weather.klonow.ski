@@ -10,7 +10,8 @@ export default defineEventHandler(async (event): Promise<ObservationResult> => {
     const result = await getObservation(event, lat, lon)
     setCacheHeaders(event, 60, CACHE_TTL.observation.maxAge)
     return result
-  } catch (error) {
+  }
+  catch (error) {
     console.warn('[observation] unavailable:', (error as Error).message)
     return { supported: true, status: 'unavailable', observation: null, fetchedAt: new Date().toISOString() }
   }

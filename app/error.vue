@@ -29,30 +29,33 @@ function goHome() {
 </script>
 
 <template>
-  <UApp>
+  <!-- The suite's error page (base layer) restated inside this app's layout, so the search in the
+       header is still there to recover with. -->
+  <SuiteApp>
     <NuxtLayout>
-      <UContainer class="py-16 text-center">
-        <UIcon
-          :name="notFound ? 'i-lucide-map-pin-off' : 'i-lucide-cloud-off'"
-          class="mx-auto size-12 text-muted"
+      <UContainer class="flex max-w-xl flex-col items-start gap-4 py-12 sm:py-16">
+        <TuiHeader
+          label="Error"
+          fill
+          class="w-full"
         />
-        <p class="mt-4 text-sm font-medium text-muted">
-          Error {{ error.statusCode }}
+        <p class="num-display text-giant leading-none">
+          {{ error.statusCode }}
         </p>
-        <h1 class="mt-1 font-display text-3xl font-semibold tracking-tight text-highlighted">
+        <h1 class="num-display text-head leading-tight">
           {{ title }}
         </h1>
-        <p class="mx-auto mt-3 max-w-md text-muted">
+        <p class="text-dim">
           {{ description }}
         </p>
-        <UButton
-          label="Go to the home page"
-          icon="i-lucide-house"
-          size="lg"
-          class="mt-6"
+        <button
+          type="button"
+          class="tui-btn tui-btn-accent"
           @click="goHome"
-        />
+        >
+          ← home
+        </button>
       </UContainer>
     </NuxtLayout>
-  </UApp>
+  </SuiteApp>
 </template>

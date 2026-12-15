@@ -6,7 +6,8 @@ export default defineEventHandler(async (event): Promise<AirQuality> => {
     const airQuality = await getAirQuality(event, lat, lon)
     setCacheHeaders(event, 300, CACHE_TTL.airQuality.maxAge)
     return airQuality
-  } catch (error) {
+  }
+  catch (error) {
     throw toApiError(error)
   }
 })

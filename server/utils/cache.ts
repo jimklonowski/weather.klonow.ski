@@ -54,7 +54,8 @@ export async function cached<T>(options: CacheOptions, loader: () => Promise<T>)
   let entry: CacheEntry<T> | null = null
   try {
     entry = await storage.getItem(storageKey) as CacheEntry<T> | null
-  } catch (error) {
+  }
+  catch (error) {
     console.warn(`[cache] read failed for ${options.name}:`, (error as Error).message)
   }
 
@@ -71,7 +72,8 @@ export async function cached<T>(options: CacheOptions, loader: () => Promise<T>)
         await storage.setItem(storageKey, { value, storedAt: Date.now() } as never, {
           ttl: Math.max(MIN_STORAGE_TTL_SECONDS, options.maxAge + staleMaxAge)
         })
-      } catch (error) {
+      }
+      catch (error) {
         console.warn(`[cache] write failed for ${options.name}:`, (error as Error).message)
       }
       return value

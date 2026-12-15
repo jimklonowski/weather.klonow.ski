@@ -14,12 +14,13 @@ Browser ── pages / components ── composables ──► /api/* (Nitro)
 
 ```
 app/
-  assets/css/main.css      Theme tokens (light / dark), fonts
+  assets/css/main.css      Imports the base layer's theme; MapLibre control styles
   components/              Presentational components; take normalized types as props
   composables/             Data fetching and formatting bound to user preferences
   layouts/default.vue      Header, primary navigation, footer
   pages/                   index, today/[loc], hourly/[loc], tenday/[loc], radar/[[loc]], news
   stores/                  Pinia: settings (cookie), locations (localStorage)
+  utils/mapTheme.ts        Recolors the base map's style from the theme tokens
 server/
   api/                     HTTP surface; thin: validate → cached provider call → respond
   providers/               One folder per upstream; `normalize.ts` is pure and unit-tested
@@ -257,7 +258,7 @@ Because the token carries everything needed to resolve the place, links work for
 | Units, clock format | Cookie `wx-settings` (Pinia `settings` store) | Needed by SSR |
 | Last viewed location | Cookie `wx-last` | Lets `/` redirect server-side |
 | Favorites, recent searches | `localStorage` (Pinia `locations` store) | Client-only UI; no size pressure on cookies |
-| Theme | `@nuxtjs/color-mode` (bundled with Nuxt UI) | Standard, flash-free |
+| Mode (dark or paper) | Cookie `suite-mode`, set by the base layer for every klonow.ski app | Needed by SSR; shared across the suite |
 
 No personal data leaves the browser except the coordinates being looked up, which go to this site's own
 API and from there (rounded, without any visitor identifier) to the upstream providers. A position from
@@ -297,6 +298,7 @@ Vitest, plain Node environment, no Nuxt runtime:
 - `tests/location.test.ts` — URL token encode/parse.
 - `tests/conditions.test.ts` — WMO code and station text mapping, labels and icons.
 - `tests/cache.test.ts` — fresh / stale / expired boundaries.
+- `tests/mapTheme.test.ts` — the base map's recoloring: every color in the style becomes a theme token.
 - `tests/headsup.test.ts` — every heads-up rule, both when it should fire and when it should stay quiet,
   plus ordering, units and suppression by official alerts.
 - `tests/providers/astronomy.test.ts` — sky events against known dates (the eclipses of March and

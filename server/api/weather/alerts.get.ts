@@ -11,7 +11,8 @@ export default defineEventHandler(async (event): Promise<AlertsResult> => {
     const result = await getAlerts(event, lat, lon)
     setCacheHeaders(event, 60, CACHE_TTL.alerts.maxAge)
     return result
-  } catch (error) {
+  }
+  catch (error) {
     console.warn('[alerts] unavailable:', (error as Error).message)
     return { supported: true, status: 'unavailable', alerts: [], source: SOURCES.nws, fetchedAt: new Date().toISOString() }
   }

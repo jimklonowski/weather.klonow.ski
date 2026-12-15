@@ -69,11 +69,13 @@ const ICONS: Record<HeadsUpKind, string> = {
   'space-station': 'i-lucide-satellite'
 }
 
+// The icon box per tone. A caution is the theme's warn; something about to change is the accent;
+// good news is the bright ink on the lit surface; a sky event is the quiet one.
 const TONES: Record<HeadsUpTone, string> = {
-  warning: 'bg-warning/15 text-warm',
-  notice: 'bg-primary/10 text-primary',
-  good: 'bg-observed-ground text-observed',
-  sky: 'bg-elevated text-toned'
+  warning: 'border-warn/40 bg-warn/10 text-warn',
+  notice: 'border-line-accent bg-accent-bg text-accent',
+  good: 'border-line-accent bg-nav-active text-hi',
+  sky: 'border-line bg-inset text-muted'
 }
 </script>
 
@@ -81,64 +83,62 @@ const TONES: Record<HeadsUpTone, string> = {
   <section
     v-if="items.length"
     aria-labelledby="heads-up-heading"
-    class="rounded-2xl border border-default bg-default p-5 sm:px-7"
+    class="flex flex-col gap-2.5"
   >
-    <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-      <h2
-        id="heads-up-heading"
-        class="font-display text-lg font-semibold text-highlighted"
-      >
-        Heads up
-      </h2>
-      <p class="text-xs text-muted">
-        Read from the forecast. Not official alerts.
-      </p>
-    </div>
-
-    <ul
-      id="heads-up-list"
-      class="mt-3 grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3"
+    <TuiHeader
+      id="heads-up-heading"
+      as="h2"
+      label="Heads up"
+      fill
     >
-      <li
-        v-for="item in shown"
-        :key="item.kind"
-        class="flex items-start gap-3"
-      >
-        <span
-          class="flex size-9 shrink-0 items-center justify-center rounded-xl"
-          :class="TONES[item.tone]"
-        >
-          <UIcon
-            :name="ICONS[item.kind]"
-            aria-hidden="true"
-            class="size-5"
-          />
-        </span>
-        <div class="min-w-0">
-          <p class="leading-snug font-semibold text-pretty text-highlighted">
-            {{ item.title }}
-          </p>
-          <p
-            v-if="item.detail"
-            class="mt-0.5 text-sm text-pretty text-muted"
-          >
-            {{ item.detail }}
-          </p>
-        </div>
-      </li>
-    </ul>
+      <span class="text-meta text-faint"><span class="hidden sm:inline">read from the forecast · </span>not official alerts</span>
+    </TuiHeader>
 
-    <UButton
-      v-if="hidden > 0"
-      :label="expanded ? 'Show fewer' : `Show ${hidden} more`"
-      :trailing-icon="expanded ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
-      color="neutral"
-      variant="link"
-      size="sm"
-      class="mt-3 -ms-2.5"
-      :aria-expanded="expanded"
-      aria-controls="heads-up-list"
-      @click="expanded = !expanded"
-    />
+    <div class="border border-line bg-raised p-4 sm:px-5">
+      <ul
+        id="heads-up-list"
+        class="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3"
+      >
+        <li
+          v-for="item in shown"
+          :key="item.kind"
+          class="flex items-start gap-3"
+        >
+          <span
+            class="flex size-8 shrink-0 items-center justify-center border"
+            :class="TONES[item.tone]"
+          >
+            <UIcon
+              :name="ICONS[item.kind]"
+              aria-hidden="true"
+              class="size-4"
+            />
+          </span>
+          <div class="min-w-0">
+            <p class="leading-snug font-medium text-pretty text-hi">
+              {{ item.title }}
+            </p>
+            <p
+              v-if="item.detail"
+              class="mt-0.5 text-small text-pretty text-muted"
+            >
+              {{ item.detail }}
+            </p>
+          </div>
+        </li>
+      </ul>
+
+      <button
+        v-if="hidden > 0"
+        type="button"
+        class="tui-btn mt-4"
+        :aria-expanded="expanded"
+        aria-controls="heads-up-list"
+        @click="expanded = !expanded"
+      >
+        {{ expanded ? 'Show fewer' : `Show ${hidden} more` }}
+        <span aria-hidden="true">{{ expanded ? '▴' : '▾' }}</span>
+      </button>
+    </div>
   </section>
 </template>

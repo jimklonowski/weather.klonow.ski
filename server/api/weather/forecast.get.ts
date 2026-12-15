@@ -7,7 +7,8 @@ export default defineEventHandler(async (event): Promise<Forecast> => {
     const forecast = await getForecast(event, lat, lon)
     setCacheHeaders(event, 60, CACHE_TTL.forecast.maxAge)
     return forecast
-  } catch (error) {
+  }
+  catch (error) {
     throw toApiError(error)
   }
 })

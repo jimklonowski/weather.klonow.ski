@@ -37,3 +37,6 @@ worker-configuration.d.ts
 
 # Machine-local shell setup belongs in ~/.bashrc, not in a public repo.
 .bashrc
+
+# Claude
+CLAUDE.md

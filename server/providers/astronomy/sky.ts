@@ -465,7 +465,8 @@ export function auroras(point: Coordinates, forecast: KpForecastStep[], nights: 
       if (run && start.getTime() - run.end.getTime() <= MINUTE) {
         run.end = end
         run.kp = Math.max(run.kp, step.kp)
-      } else {
+      }
+      else {
         flush()
         run = { start, end, kp: step.kp }
       }

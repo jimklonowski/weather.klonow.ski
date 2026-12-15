@@ -12,13 +12,15 @@ const bar = computed(() => temperatureRangeBar(props.day, props.extent))
 </script>
 
 <template>
+  <!-- The day's low-to-high span inside the whole period's: the track is the theme's range band,
+       the bar runs from the accent (cold) to warn (hot). -->
   <div
-    class="h-1.5 rounded-full bg-accented"
+    class="h-1.5 bg-band-outer"
     aria-hidden="true"
   >
     <div
       v-if="bar"
-      class="h-1.5 min-w-1.5 rounded-full bg-temperature-range"
+      class="h-1.5 min-w-1.5 bg-linear-to-r from-accent to-warn"
       :style="{ marginLeft: `${bar.offset}%`, width: `${bar.width}%` }"
     />
   </div>

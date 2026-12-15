@@ -51,9 +51,11 @@ export function useLiveAlerts(bundle: Ref<WeatherBundle | null | undefined>) {
       const result = await $fetch<AlertsResult>('/api/weather/alerts', { query: { lat: latitude, lon: longitude } })
       // Ignore an answer for a place the visitor has already left.
       if (bundle.value?.location.id === id) fresh.value = result
-    } catch {
+    }
+    catch {
       // Leave what is shown; the next poll tries again.
-    } finally {
+    }
+    finally {
       checking.value = false
       if (bundle.value?.location.id === id) settled.value = true
     }

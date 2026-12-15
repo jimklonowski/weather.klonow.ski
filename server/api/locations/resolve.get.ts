@@ -6,7 +6,8 @@ export default defineEventHandler(async (event): Promise<WeatherLocation> => {
   let location: WeatherLocation | null
   try {
     location = await resolveLocation(event, loc)
-  } catch (error) {
+  }
+  catch (error) {
     throw toApiError(error)
   }
   if (!location) {

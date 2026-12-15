@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { AttributionControl, Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl } from 'maplibre-gl'
+import type { StyleSpecification } from 'maplibre-gl'
 // MapLibre looks for its worker next to its own module, which does not survive bundling: hand it
 // the URL of the emitted file instead.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
@@ -22,22 +23,21 @@ const props = defineProps<{
 }>()
 
 const RADAR_OPACITY = 0.75
-const STYLES = {
-  light: 'https://tiles.openfreemap.org/styles/positron',
-  dark: 'https://tiles.openfreemap.org/styles/dark'
-}
+/** One basemap for both modes: its colors are replaced with the theme's tokens (utils/mapTheme.ts). */
+const BASEMAP = 'https://tiles.openfreemap.org/styles/positron'
 
-const colorMode = useColorMode()
+// The preset the reader is on (base layer). The map is painted from its tokens and repainted when
+// the mode changes; the controls and the marker are CSS, which follows by itself.
+const { preset } = useSuiteTheme()
 const container = useTemplateRef<HTMLDivElement>('container')
-const failed = ref(false)
+const failed = ref<'webgl' | 'basemap' | null>(null)
 
 let map: MapLibreMap | null = null
 let marker: Marker | null = null
 let styleReady = false
+let unmounted = false
 /** Layer ids currently on the map. */
 let added = new Set<string>()
-
-const styleUrl = computed(() => colorMode.value === 'dark' ? STYLES.dark : STYLES.light)
 
 function layerId(frame: RadarFrame): string {
   return `radar-${frame.kind}-${frame.time ?? frame.leadMinutes}`
@@ -86,12 +86,28 @@ function sync() {
   }
 }
 
+/** Repaints the basemap in the current preset, layer by layer: the radar layers stay as they are. */
+function repaint() {
+  if (!map || !styleReady) return
+  // MapLibre types each paint property by name; these names come from the layers themselves
+  // (utils/mapTheme.ts) as plain strings.
+  const paint = map.setPaintProperty.bind(map) as (layer: string, property: string, value: string) => unknown
+  for (const layer of map.getStyle().layers) {
+    for (const [property, color] of Object.entries(basemapPaint(layer, preset.value.tokens))) {
+      paint(layer.id, property, color)
+    }
+  }
+}
+
 function placeMarker() {
   if (!map) return
   marker?.remove()
   marker = null
   if (!props.center) return
-  marker = new Marker({ color: '#2563eb' })
+  // A square in the accent, drawn by the page's own classes so it follows the mode.
+  const element = document.createElement('div')
+  element.className = 'size-3.5 border-2 border-accent bg-bg shadow-(--panel-shadow)'
+  marker = new Marker({ element })
     .setLngLat([props.center.longitude, props.center.latitude])
     .addTo(map)
 }
@@ -103,13 +119,23 @@ function initialView(): { center: [number, number], zoom: number } {
   return { center: [-96, 38.5], zoom: 3.3 }
 }
 
-onMounted(() => {
-  if (!container.value) return
+onMounted(async () => {
+  let basemap: StyleSpecification
+  try {
+    basemap = await $fetch<StyleSpecification>(BASEMAP)
+  }
+  catch (error) {
+    console.warn('[radar] basemap style could not be loaded:', error)
+    failed.value = 'basemap'
+    return
+  }
+  if (unmounted || !container.value) return
+
   try {
     setWorkerUrl(workerUrl)
     map = new MapLibreMap({
       container: container.value,
-      style: styleUrl.value,
+      style: themeBasemap(basemap, preset.value.tokens),
       ...initialView(),
       minZoom: 2.5,
       maxZoom: 11,
@@ -117,20 +143,22 @@ onMounted(() => {
       // On touch screens one finger scrolls the page and two move the map.
       cooperativeGestures: true
     })
-  } catch (error) {
+  }
+  catch (error) {
     // No WebGL, most often.
     console.warn('[radar] map could not start:', error)
-    failed.value = true
+    failed.value = 'webgl'
     return
   }
 
   map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
   map.addControl(new AttributionControl({ compact: true }), 'bottom-right')
 
-  // Fires for the first style and again after every setStyle, which drops all added layers.
   map.on('style.load', () => {
     styleReady = true
     added = new Set()
+    // The mode may have changed while the style was on its way.
+    repaint()
     sync()
   })
   placeMarker()
@@ -138,11 +166,7 @@ onMounted(() => {
 
 watch(() => [props.frames, props.index, props.preload], sync)
 
-watch(styleUrl, (url) => {
-  if (!map) return
-  styleReady = false
-  map.setStyle(url)
-})
+watch(preset, repaint)
 
 watch(() => props.center, () => {
   if (!map) return
@@ -151,6 +175,7 @@ watch(() => props.center, () => {
 })
 
 onBeforeUnmount(() => {
+  unmounted = true
   marker?.remove()
   map?.remove()
   map = null
@@ -159,23 +184,27 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="relative size-full">
+    <!-- data-radar-map: the hook for the MapLibre control styles in assets/css/main.css. -->
     <div
       ref="container"
+      data-radar-map
       class="size-full"
     />
     <div
       v-if="failed"
-      class="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-elevated p-6 text-center"
+      class="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-raised p-6 text-center"
     >
       <UIcon
         name="i-lucide-map-pin-off"
-        class="size-8 text-muted"
+        class="size-6 text-muted"
       />
-      <p class="font-medium text-highlighted">
-        The map could not start
+      <p class="font-medium tracking-[0.12em] text-warn uppercase">
+        {{ failed === 'webgl' ? 'The map could not start' : 'The map could not be loaded' }}
       </p>
-      <p class="max-w-sm text-sm text-muted">
-        This browser or device does not have WebGL available, which the radar map needs.
+      <p class="max-w-sm text-small text-muted">
+        {{ failed === 'webgl'
+          ? 'This browser or device does not have WebGL available, which the radar map needs.'
+          : 'The map provider is not responding right now. This is usually brief.' }}
       </p>
     </div>
   </div>

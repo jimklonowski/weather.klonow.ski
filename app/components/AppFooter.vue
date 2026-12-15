@@ -7,15 +7,17 @@ const sources = [
   { label: 'NOAA Space Weather Prediction Center', to: 'https://www.swpc.noaa.gov/', note: 'northern lights outlook' },
   { label: 'CelesTrak', to: 'https://celestrak.org/', note: 'space station orbit' }
 ]
+
+const LINK = 'text-muted underline-offset-2 transition-colors hover:text-accent hover:underline'
 </script>
 
 <template>
-  <footer class="mt-10 border-t border-default bg-default">
-    <UContainer class="space-y-4 py-6 text-sm text-muted">
-      <p class="flex items-start gap-2 text-toned">
+  <footer class="mt-8 border-t border-line bg-status pb-[env(safe-area-inset-bottom)]">
+    <UContainer class="flex flex-col gap-4 py-4 text-meta text-faint">
+      <p class="flex items-start gap-2 text-small text-dim">
         <UIcon
           name="i-lucide-siren"
-          class="mt-0.5 size-4 shrink-0 text-warning"
+          class="mt-1 size-3.5 shrink-0 text-warn"
         />
         <span>
           This site is not a replacement for official emergency alerts. For decisions that affect life or property, rely on
@@ -23,17 +25,19 @@ const sources = [
             href="https://www.weather.gov/"
             target="_blank"
             rel="noopener"
-            class="font-medium text-primary underline-offset-2 hover:underline"
+            class="text-accent underline-offset-2 hover:underline"
           >weather.gov</a>,
           NOAA Weather Radio and your local authorities.
         </span>
       </p>
 
-      <div>
-        <h2 class="font-medium text-toned">
-          Data sources
-        </h2>
-        <ul class="mt-1.5 grid gap-x-8 gap-y-1 sm:grid-cols-2">
+      <div class="flex flex-col gap-1.5">
+        <TuiHeader
+          as="h2"
+          label="Data sources"
+          fill
+        />
+        <ul class="grid gap-x-8 gap-y-0.5 sm:grid-cols-2 xl:grid-cols-3">
           <li
             v-for="source in sources"
             :key="source.label"
@@ -42,7 +46,7 @@ const sources = [
               :href="source.to"
               target="_blank"
               rel="noopener"
-              class="font-medium text-primary underline-offset-2 hover:underline"
+              :class="LINK"
             >{{ source.label }}</a>
             <span> · {{ source.note }}</span>
           </li>
@@ -55,13 +59,13 @@ const sources = [
           href="https://github.com/basmilius/weather-icons"
           target="_blank"
           rel="noopener"
-          class="underline-offset-2 hover:underline"
+          :class="LINK"
         >Meteocons</a>.
         Sky events computed with <a
           href="https://github.com/cosinekitty/astronomy"
           target="_blank"
           rel="noopener"
-          class="underline-offset-2 hover:underline"
+          :class="LINK"
         >Astronomy Engine</a>.
       </p>
     </UContainer>

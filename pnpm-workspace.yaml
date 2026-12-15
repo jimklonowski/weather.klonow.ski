@@ -1,3 +1,6 @@
+# Not a workspace: this file is where pnpm keeps its settings.
+
+# Install scripts are denied unless listed true.
 allowBuilds:
   '@parcel/watcher': false
   '@tailwindcss/oxide': false
@@ -9,3 +12,61 @@ allowBuilds:
 
 minimumReleaseAgeExclude:
   - '@nuxt/ui'
+
+# The suite's shared overrides (they began in jim.klonow.ski, which has the strictest dependency
+# policy of the suite). pnpm applies overrides from the project being installed only, so they are
+# not inherited from the base layer: this is the weather app's copy, kept in step with
+# base.klonow.ski's pnpm-workspace.yaml.
+overrides:
+  # Nuxt UI lists its editor's 17 @tiptap/* packages as hard dependencies. No page here renders
+  # an editor, so they are dropped ('-' removes a dependency; pnpm has no wildcard for it). If a
+  # Nuxt UI update adds another one, 'tiptap' shows up in pnpm-lock.yaml again: add it here.
+  '@nuxt/ui>@tiptap/pm': '-'
+  '@nuxt/ui>@tiptap/core': '-'
+  '@nuxt/ui>@tiptap/vue-3': '-'
+  '@nuxt/ui>@tiptap/markdown': '-'
+  '@nuxt/ui>@tiptap/suggestion': '-'
+  '@nuxt/ui>@tiptap/starter-kit': '-'
+  '@nuxt/ui>@tiptap/extension-code': '-'
+  '@nuxt/ui>@tiptap/extension-image': '-'
+  '@nuxt/ui>@tiptap/extension-mention': '-'
+  '@nuxt/ui>@tiptap/extension-node-range': '-'
+  '@nuxt/ui>@tiptap/extension-bubble-menu': '-'
+  '@nuxt/ui>@tiptap/extension-drag-handle': '-'
+  '@nuxt/ui>@tiptap/extension-placeholder': '-'
+  '@nuxt/ui>@tiptap/extension-collaboration': '-'
+  '@nuxt/ui>@tiptap/extension-floating-menu': '-'
+  '@nuxt/ui>@tiptap/extension-horizontal-rule': '-'
+  '@nuxt/ui>@tiptap/extension-drag-handle-vue-3': '-'
+
+  # Unused optional Nuxt UI peer dependency.
+  '@nuxt/ui>@nuxt/content': '-'
+
+  # Security. Each line covers only the vulnerable range, so it stops applying by itself once
+  # the dependent asks for a fixed version; delete it when 'pnpm audit' stays clean without it.
+  #   ws        - miniflare (wrangler) pins 8.21.0 exactly
+  #   minimatch - typescript-eslint and readdir-glob ask for ^10, which has no fixed release
+  #   tar       - @mapbox/node-pre-gyp (nitro's file tracer) asks for ^7, which has no fixed release
+  'ws@>=8.0.0 <8.23.0': 8.23.1
+  'minimatch@>=7.0.0 <11.0.8': 11.0.10
+  '@mapbox/node-pre-gyp>tar': 8.0.2
+
+  # One copy of each. Mixed Vue patch releases once broke production SSR in the health app
+  # (every page with a link crashed on hard reload).
+  tslib: 2.8.1
+  vue: &vue 3.5.47
+  '@vue/shared': *vue
+  '@vue/reactivity': *vue
+  '@vue/runtime-core': *vue
+  '@vue/runtime-dom': *vue
+  '@vue/server-renderer': *vue
+  '@vue/compiler-core': *vue
+  '@vue/compiler-dom': *vue
+  '@vue/compiler-sfc': *vue
+  '@vue/compiler-ssr': *vue
+
+  # @unhead/vue pins unhead exactly, but nuxt asks for a caret range and pnpm keeps whatever is
+  # locked. Check `pnpm view nuxt@<ver> dependencies.unhead` before moving Nuxt: this must stay
+  # inside that range.
+  unhead: &unhead 3.5.5
+  '@unhead/vue': *unhead

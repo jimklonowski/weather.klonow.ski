@@ -37,12 +37,14 @@ watch(debouncedTerm, async (value) => {
   try {
     const response = await $fetch<{ results: WeatherLocation[] }>('/api/locations/search', { query: { q } })
     if (id === sequence) results.value = response.results
-  } catch {
+  }
+  catch {
     if (id === sequence) {
       results.value = []
       failed.value = true
     }
-  } finally {
+  }
+  finally {
     if (id === sequence) searching.value = false
   }
 })
@@ -98,33 +100,43 @@ const { locating, locate } = useGeolocate()
       :loading="searching"
       :trailing-icon="false"
       :content="{ align: 'start' }"
-      :ui="{ content: 'min-w-64' }"
+      :ui="{ base: 'h-10', content: 'min-w-64' }"
       ignore-filter
       open-on-focus
       open-on-click
-      icon="i-lucide-search"
       size="lg"
       type="search"
       autocomplete="off"
-      placeholder="Search city or postal code"
+      placeholder="city or postal code…"
       aria-label="Search for a location"
-      class="w-full"
+      class="w-full min-w-0"
     >
+      <!-- The suite's prompt, as on the portal's filter. -->
+      <template #leading>
+        <span
+          aria-hidden="true"
+          class="text-accent"
+        >❯</span>
+      </template>
       <template #empty>
         <span class="text-muted">{{ emptyMessage }}</span>
       </template>
     </UInputMenu>
 
     <UTooltip text="Use my location">
-      <UButton
-        icon="i-lucide-locate-fixed"
-        color="neutral"
-        variant="outline"
-        size="lg"
-        :loading="locating"
+      <button
+        type="button"
+        class="tui-btn size-10 shrink-0 p-0"
+        :disabled="locating"
         aria-label="Use my location"
         @click="locate"
-      />
+      >
+        <UIcon
+          :name="locating ? 'i-lucide-loader-circle' : 'i-lucide-locate-fixed'"
+          class="size-4"
+          :class="{ 'animate-spin motion-reduce:animate-none': locating }"
+        />
+      </button>
     </UTooltip>
   </div>
 </template>

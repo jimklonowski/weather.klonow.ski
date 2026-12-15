@@ -21,7 +21,8 @@ export default defineEventHandler(async (event) => {
   try {
     const { success } = await limiter.limit({ key: ip })
     if (success) return
-  } catch {
+  }
+  catch {
     return
   }
 

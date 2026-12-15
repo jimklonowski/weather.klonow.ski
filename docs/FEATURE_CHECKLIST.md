@@ -38,9 +38,8 @@ only checked by lint, types and unit tests are marked `[~]` with a note.
 
 - [x] Persistent header: branding, prominent search, saved locations, settings
 - [x] Primary navigation: Today, Hourly, 10 Day, Radar, News
-- [x] Light and dark themes
-- [~] Responsive from phone to desktop — Today checked at 390 px and 1440 px; Hourly, 10 Day and Radar
-  checked at 1440 px only
+- [x] Dark and paper modes (the suite's terminal look, from the base layer)
+- [x] Responsive from phone to desktop — every page checked at 390 px and 1440 px, in both modes
 - [x] Footer with source attribution and the emergency-alert notice
 
 ### Location

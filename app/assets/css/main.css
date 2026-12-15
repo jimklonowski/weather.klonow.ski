@@ -1,91 +1,9 @@
+/* Every suite app's stylesheet starts with these three lines, in this order: the theme's tokens
+   are Tailwind `@theme` declarations, and those only make utilities in the stylesheet that
+   imports Tailwind. Anything of the weather app's own goes below them. */
 @import "tailwindcss";
 @import "@nuxt/ui";
-
-@theme static {
-  --font-sans: 'Inter', system-ui, sans-serif;
-  --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
-
-  /* Weather accents. Values come from the theme blocks below so they follow light / dark. */
-  --color-warm: var(--wx-warm);
-  --color-cool: var(--wx-cool);
-  --color-observed: var(--wx-observed);
-  --color-observed-ground: var(--wx-observed-ground);
-}
-
-@layer theme {
-  :root,
-  .light {
-    --ui-container: 78rem;
-    --ui-radius: 0.5rem;
-
-    /* Cards sit on white; the page ground is a cool off-white. */
-    --ui-bg: #ffffff;
-    --ui-bg-muted: #f3f5f9;
-    --ui-bg-elevated: #edf0f5;
-    --ui-bg-accented: #dde3ec;
-    --ui-border: #dde3ec;
-    --ui-border-muted: #e8ecf2;
-    --ui-border-accented: #c5cedb;
-
-    --ui-text-dimmed: #5b6a82;
-    --ui-text-muted: #4d5c75;
-    --ui-text-toned: #33425a;
-    --ui-text: #1f2d44;
-    --ui-text-highlighted: #0f1b2d;
-
-    --ui-primary: #0b5ccb;
-
-    --wx-warm: #a84a07;
-    --wx-cool: #0b5ccb;
-    --wx-observed: #0c5a2e;
-    --wx-observed-ground: #e3f4ea;
-    --wx-range-cold: #4c9bea;
-    --wx-range-hot: #f0a93b;
-    --wx-chart-temp: #c2570c;
-    --wx-chart-precip: #3b82d6;
-    --wx-chart-grid: #e3e8ef;
-  }
-
-  .dark {
-    --ui-bg: #121e33;
-    --ui-bg-muted: #0a1322;
-    --ui-bg-elevated: #1a2942;
-    --ui-bg-accented: #25344f;
-    --ui-border: #25344f;
-    --ui-border-muted: #1c2a43;
-    --ui-border-accented: #34466a;
-
-    --ui-text-dimmed: #8fa1bd;
-    --ui-text-muted: #a3b4cf;
-    --ui-text-toned: #c3d0e4;
-    --ui-text: #dbe4f2;
-    --ui-text-highlighted: #f2f6fc;
-
-    --ui-primary: #74b6ff;
-
-    --wx-warm: #ffb55c;
-    --wx-cool: #74b6ff;
-    --wx-observed: #8fe0ae;
-    --wx-observed-ground: #10331f;
-    --wx-range-cold: #5aa9f0;
-    --wx-range-hot: #f5b54a;
-    --wx-chart-temp: #cf8126;
-    --wx-chart-precip: #4a94e0;
-    --wx-chart-grid: #22314b;
-  }
-}
-
-@layer base {
-  body {
-    background-color: var(--ui-bg-muted);
-    font-feature-settings: 'cv11', 'ss01';
-  }
-}
-
-/* Low-to-high temperature span used by the daily range bars. */
-@utility bg-temperature-range {
-  background-image: linear-gradient(90deg, var(--wx-range-cold), var(--wx-range-hot));
-}
+@import "@klonowski/base/theme.css";
 
 /* Hide the scrollbar on horizontally scrolling strips while keeping them scrollable. */
 @utility scrollbar-none {
@@ -93,4 +11,85 @@
   &::-webkit-scrollbar {
     display: none;
   }
+}
+
+/* ── Radar map (MapLibre) ─────────────────────────────────────────────────────
+   MapLibre ships its own stylesheet for the controls it draws over the map: white rounded
+   buttons, dark SVG icons, a sans face. They are restated here in the suite's terms, every color
+   a token, so the controls follow the mode like the rest of the page. The basemap itself is
+   painted from the same tokens in app/utils/mapTheme.ts.
+
+   Unlayered on purpose: MapLibre's sheet is unlayered, and a layered rule loses to it whatever
+   its specificity. `[data-radar-map]` (RadarMap.client.vue) puts each selector one step above
+   MapLibre's own, so the order the two sheets load in does not matter. */
+[data-radar-map].maplibregl-map {
+  font-family: var(--font-mono);
+  font-size: calc(11px * var(--type-scale));
+  line-height: 1.5;
+}
+
+[data-radar-map] .maplibregl-ctrl-group {
+  background: var(--color-raised);
+  border: 1px solid var(--color-line-accent);
+  border-radius: 0;
+  box-shadow: var(--panel-shadow);
+}
+[data-radar-map] .maplibregl-ctrl-group button {
+  border-radius: 0;
+  color: var(--color-dim);
+}
+[data-radar-map] .maplibregl-ctrl-group button + button {
+  border-top: 1px solid var(--color-line);
+}
+[data-radar-map] .maplibregl-ctrl button:not(:disabled):hover {
+  background-color: var(--color-row-hover);
+  color: var(--color-accent);
+}
+/* The zoom glyphs as text in the page's face and ink, in place of MapLibre's dark SVGs.
+   `[class]` only lifts the selector over MapLibre's per-button icon rule. */
+[data-radar-map] .maplibregl-ctrl button[class] .maplibregl-ctrl-icon {
+  background-image: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(15px * var(--type-scale-display));
+  line-height: 1;
+}
+[data-radar-map] .maplibregl-ctrl-zoom-in .maplibregl-ctrl-icon::before {
+  content: '+';
+}
+[data-radar-map] .maplibregl-ctrl-zoom-out .maplibregl-ctrl-icon::before {
+  content: '−';
+}
+
+[data-radar-map] .maplibregl-ctrl.maplibregl-ctrl-attrib {
+  background: var(--color-raised);
+  border: 1px solid var(--color-line-accent);
+  border-radius: 0;
+  color: var(--color-muted);
+}
+[data-radar-map] .maplibregl-ctrl-attrib a {
+  color: var(--color-dim);
+}
+[data-radar-map] .maplibregl-ctrl-attrib a:hover {
+  color: var(--color-accent);
+}
+[data-radar-map] .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button {
+  background-color: transparent;
+  background-image: none;
+  border-radius: 0;
+  color: var(--color-dim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+[data-radar-map] .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button::before {
+  content: 'i';
+}
+
+/* "Use two fingers to move the map": the hint MapLibre lays over the map on a one-finger drag. */
+[data-radar-map] .maplibregl-cooperative-gesture-screen {
+  background: color-mix(in oklab, var(--color-bg) 75%, transparent);
+  color: var(--color-hi);
+  font-size: calc(13px * var(--type-scale));
 }

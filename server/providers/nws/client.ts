@@ -30,7 +30,8 @@ function getPoint(latitude: number, longitude: number): Promise<NwsPoint | null>
     try {
       const raw = await fetchUpstream<NwsPointResponse>(`${BASE}/points/${pointPath({ latitude, longitude })}`, { provider: PROVIDER, headers: HEADERS })
       return normalizePoint(raw)
-    } catch (error) {
+    }
+    catch (error) {
       if (isOutOfCoverage(error)) return null
       throw error
     }
@@ -55,7 +56,8 @@ export const nwsAlerts: AlertsProvider = {
         query: { point: pointPath(point) }
       })
       return { supported: true, value: normalizeAlerts(raw, point, new Date()) }
-    } catch (error) {
+    }
+    catch (error) {
       if (isOutOfCoverage(error)) return { supported: false, value: [] }
       throw error
     }
@@ -82,7 +84,8 @@ export const nwsObservations: ObservationProvider = {
         })
         const observation = normalizeObservation(raw, station)
         if (isUsableObservation(observation, now)) return { supported: true, value: observation }
-      } catch (error) {
+      }
+      catch (error) {
         lastError = error
       }
     }

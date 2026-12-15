@@ -28,18 +28,20 @@ const TREND_ICON = { rising: 'i-lucide-trending-up', falling: 'i-lucide-trending
 </script>
 
 <template>
-  <section class="space-y-3">
-    <h2 class="px-1 font-display text-lg font-semibold text-highlighted">
-      Right now
-    </h2>
-    <div class="grid grid-cols-2 gap-3 lg:grid-cols-3">
+  <section class="flex flex-col gap-2.5">
+    <TuiHeader
+      as="h2"
+      label="Right now"
+      fill
+    />
+    <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2 2xl:grid-cols-4">
       <MetricTile
         label="Wind"
         icon="i-lucide-wind"
         :estimated="estimated('windSpeed')"
       >
         {{ format.wind(current.windSpeed, false) }}
-        <span class="text-sm font-medium text-muted">{{ format.labels.value.wind }} {{ format.direction(current.windDirection) }}</span>
+        <span class="font-mono text-label text-muted">{{ format.labels.value.wind }} {{ format.direction(current.windDirection) }}</span>
         <template #detail>
           <span v-if="current.windGust !== null">Gusts {{ format.wind(current.windGust) }}</span>
           <span v-else-if="today?.windGustMax != null">Gusts up to {{ format.wind(today.windGustMax) }} today</span>
@@ -58,12 +60,12 @@ const TREND_ICON = { rising: 'i-lucide-trending-up', falling: 'i-lucide-trending
       </MetricTile>
 
       <MetricTile
-        label="Precipitation"
+        label="Precip"
         icon="i-lucide-cloud-rain"
         :estimated="estimated('precipitation')"
       >
         {{ format.precipitation(current.precipitation, false) }}
-        <span class="text-sm font-medium text-muted">{{ format.labels.value.precipitation }} last hour</span>
+        <span class="font-mono text-label text-muted">{{ format.labels.value.precipitation }} last hour</span>
         <template #detail>
           <span v-if="today">{{ format.precipitation(today.precipitationSum) }} expected today</span>
         </template>
@@ -75,7 +77,7 @@ const TREND_ICON = { rising: 'i-lucide-trending-up', falling: 'i-lucide-trending
         :estimated="estimated('visibility')"
       >
         {{ format.distance(current.visibility, false) }}
-        <span class="text-sm font-medium text-muted">{{ format.labels.value.distance }}</span>
+        <span class="font-mono text-label text-muted">{{ format.labels.value.distance }}</span>
         <template #detail>
           <span v-if="current.cloudCover !== null">Cloud cover {{ format.percent(current.cloudCover) }}</span>
         </template>
@@ -87,7 +89,7 @@ const TREND_ICON = { rising: 'i-lucide-trending-up', falling: 'i-lucide-trending
         :estimated="estimated('pressure')"
       >
         {{ format.pressure(current.pressure, false) }}
-        <span class="text-sm font-medium text-muted">{{ format.labels.value.pressure }}</span>
+        <span class="font-mono text-label text-muted">{{ format.labels.value.pressure }}</span>
         <template #detail>
           <span
             v-if="trend"
@@ -110,7 +112,7 @@ const TREND_ICON = { rising: 'i-lucide-trending-up', falling: 'i-lucide-trending
         {{ current.uvIndex === null ? '—' : Math.round(current.uvIndex) }}
         <span
           v-if="uv"
-          class="text-sm font-medium text-muted"
+          class="font-mono text-label text-muted"
         >{{ uv.label }}</span>
         <template #detail>
           <span v-if="today?.uvIndexMax != null">Peak {{ Math.round(today.uvIndexMax) }} today</span>
@@ -123,7 +125,7 @@ const TREND_ICON = { rising: 'i-lucide-trending-up', falling: 'i-lucide-trending
       >
         <template v-if="today?.sunset">
           {{ format.time(today.sunset, timezone) }}
-          <span class="text-sm font-medium text-muted">sunset</span>
+          <span class="font-mono text-label text-muted">sunset</span>
         </template>
         <template v-else>
           —
@@ -141,7 +143,7 @@ const TREND_ICON = { rising: 'i-lucide-trending-up', falling: 'i-lucide-trending
         {{ bundle.airQuality?.usAqi ?? '—' }}
         <span
           v-if="aqi"
-          class="text-sm font-medium text-muted"
+          class="font-mono text-label text-muted"
         >{{ aqi.label }}</span>
         <template #detail>
           <span v-if="bundle.airQuality">US AQI · modeled, not measured</span>

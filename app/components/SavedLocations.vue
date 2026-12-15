@@ -12,31 +12,36 @@ const isEmpty = computed(() => !locations.favorites.length && !recents.value.len
 function region(location: WeatherLocation): string {
   return formatLocationRegion(location)
 }
+
+const ROW = 'flex min-w-0 flex-1 flex-col px-2 py-1.5 transition-colors hover:bg-row-hover'
 </script>
 
 <template>
   <UPopover :content="{ align: 'end' }">
-    <UButton
-      icon="i-lucide-star"
-      color="neutral"
-      variant="ghost"
+    <button
+      type="button"
+      class="tui-btn h-10"
       aria-label="Saved locations"
     >
+      <UIcon
+        name="i-lucide-star"
+        class="size-4"
+      />
       <span class="hidden lg:inline">Saved</span>
-    </UButton>
+    </button>
 
     <template #content="{ close }">
       <div class="w-80 max-w-[calc(100vw-2rem)] p-2">
         <p
           v-if="isEmpty"
-          class="px-2 py-6 text-center text-sm text-muted"
+          class="px-2 py-6 text-center text-small text-muted"
         >
           Places you view appear here.<br>
           Star a location to keep it.
         </p>
 
         <section v-if="locations.favorites.length">
-          <h2 class="px-2 py-1.5 text-xs font-semibold tracking-wide text-muted uppercase">
+          <h2 class="tui-label px-2 py-1.5">
             Favorites
           </h2>
           <ul>
@@ -47,13 +52,13 @@ function region(location: WeatherLocation): string {
             >
               <NuxtLink
                 :to="pathForLocation(location.id)"
-                class="flex min-w-0 flex-1 flex-col rounded-md px-2 py-1.5 hover:bg-elevated"
+                :class="ROW"
                 @click="close"
               >
-                <span class="truncate text-sm font-medium text-highlighted">{{ formatLocationName(location) }}</span>
+                <span class="truncate text-small text-hi">{{ formatLocationName(location) }}</span>
                 <span
                   v-if="region(location)"
-                  class="truncate text-xs text-muted"
+                  class="truncate text-meta text-muted"
                 >{{ region(location) }}</span>
               </NuxtLink>
               <UButton
@@ -70,19 +75,19 @@ function region(location: WeatherLocation): string {
 
         <section
           v-if="recents.length"
-          :class="{ 'mt-2 border-t border-default pt-2': locations.favorites.length }"
+          :class="{ 'mt-2 border-t border-line pt-2': locations.favorites.length }"
         >
-          <div class="flex items-center justify-between px-2 py-1">
-            <h2 class="text-xs font-semibold tracking-wide text-muted uppercase">
+          <div class="flex items-center justify-between px-2 py-1.5">
+            <h2 class="tui-label">
               Recent
             </h2>
-            <UButton
-              label="Clear"
-              color="neutral"
-              variant="link"
-              size="xs"
+            <button
+              type="button"
+              class="tap cursor-pointer text-meta text-muted transition-colors hover:text-accent"
               @click="locations.clearRecents()"
-            />
+            >
+              clear
+            </button>
           </div>
           <ul>
             <li
@@ -92,13 +97,13 @@ function region(location: WeatherLocation): string {
             >
               <NuxtLink
                 :to="pathForLocation(location.id)"
-                class="flex min-w-0 flex-1 flex-col rounded-md px-2 py-1.5 hover:bg-elevated"
+                :class="ROW"
                 @click="close"
               >
-                <span class="truncate text-sm font-medium text-highlighted">{{ formatLocationName(location) }}</span>
+                <span class="truncate text-small text-hi">{{ formatLocationName(location) }}</span>
                 <span
                   v-if="region(location)"
-                  class="truncate text-xs text-muted"
+                  class="truncate text-meta text-muted"
                 >{{ region(location) }}</span>
               </NuxtLink>
               <UButton

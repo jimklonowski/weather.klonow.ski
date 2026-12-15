@@ -49,7 +49,8 @@ export function spaceStationPasses(
   let satrec: ReturnType<typeof json2satrec>
   try {
     satrec = json2satrec(orbit.elements as OMMJsonObject)
-  } catch {
+  }
+  catch {
     return []
   }
 
