@@ -22,7 +22,7 @@
   },
   "dependencies": {
     "@iconify-json/meteocons": "^1.2.5",
-    "@klonowski/base": "github:jimklonowski/base.klonow.ski#2026.12.15b",
+    "@klonowski/base": "github:jimklonowski/base.klonow.ski#2026.12.16",
     "@nuxt/ui": "^4.13.2",
     "@pinia/nuxt": "^1.0.3",
     "astronomy-engine": "^2.1.19",

@@ -12,8 +12,9 @@ const LINK = 'text-muted underline-offset-2 transition-colors hover:text-accent 
 </script>
 
 <template>
-  <footer class="mt-8 border-t border-line bg-status pb-[env(safe-area-inset-bottom)]">
-    <UContainer class="flex flex-col gap-4 py-4 text-meta text-faint">
+  <!-- The suite's bottom bar (base layer): its surface, rule, type size and side margins. -->
+  <SuiteFooter class="mt-8">
+    <div class="flex flex-col gap-4 py-1.5">
       <p class="flex items-start gap-2 text-small text-dim">
         <UIcon
           name="i-lucide-siren"
@@ -68,6 +69,6 @@ const LINK = 'text-muted underline-offset-2 transition-colors hover:text-accent 
           :class="LINK"
         >Astronomy Engine</a>.
       </p>
-    </UContainer>
-  </footer>
+    </div>
+  </SuiteFooter>
 </template>
