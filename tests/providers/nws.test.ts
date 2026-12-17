@@ -5,6 +5,7 @@ import {
   normalizeObservation,
   normalizePoint,
   normalizeStations,
+  normalizeWarnings,
   tidyStationName
 } from '../../server/providers/nws/normalize'
 import { alertsResponse, observationResponse, pointResponse, stationsResponse } from '../fixtures/nws'
@@ -18,8 +19,9 @@ function observationWith(properties: NonNullable<NwsObservationResponse['propert
 }
 
 describe('normalizePoint', () => {
-  it('extracts the stations link, zone and nearest city', () => {
+  it('extracts the forecast office, stations link, zone and nearest city', () => {
     expect(normalizePoint(pointResponse)).toEqual({
+      office: 'LOT',
       stationsUrl: 'https://api.weather.gov/gridpoints/LOT/75,72/stations',
       timezone: 'America/Chicago',
       city: 'Chicago',
@@ -28,7 +30,11 @@ describe('normalizePoint', () => {
   })
 
   it('answers nulls for an empty response', () => {
-    expect(normalizePoint({})).toEqual({ stationsUrl: null, timezone: null, city: null, state: null })
+    expect(normalizePoint({})).toEqual({ office: null, stationsUrl: null, timezone: null, city: null, state: null })
+  })
+
+  it('ignores an office id that is not three letters', () => {
+    expect(normalizePoint({ properties: { cwa: '../x' } }).office).toBeNull()
   })
 })
 
@@ -223,5 +229,75 @@ describe('normalizeAlerts', () => {
 
   it('answers an empty list for an empty response', () => {
     expect(normalizeAlerts({}, CHICAGO, now)).toEqual([])
+  })
+})
+
+describe('normalizeWarnings', () => {
+  const now = '2026-12-17T13:00:00Z'
+  const square = [[[-88.1234567, 41.9], [-88.0, 41.9], [-88.0, 42.0], [-88.1234567, 41.9]]]
+
+  function feature(properties: Record<string, unknown>, geometry: unknown = { type: 'Polygon', coordinates: square }) {
+    return {
+      id: 'https://api.weather.gov/alerts/x',
+      geometry: geometry as never,
+      properties: {
+        id: 'urn:oid:1',
+        status: 'Actual',
+        messageType: 'Alert',
+        severity: 'Severe',
+        expires: '2026-12-17T14:00:00Z',
+        ...properties
+      }
+    }
+  }
+
+  it('keeps storm-based warnings with their outline, rounded to about 100 m', () => {
+    const [warning] = normalizeWarnings({ features: [feature({ event: 'Tornado Warning', senderName: 'NWS Chicago IL', areaDesc: 'Cook, IL' })] }, now)
+    expect(warning).toEqual({
+      id: 'urn:oid:1',
+      event: 'Tornado Warning',
+      kind: 'tornado',
+      severity: 'severe',
+      headline: null,
+      areaDescription: 'Cook, IL',
+      sender: 'NWS Chicago IL',
+      expires: '2026-12-17T14:00:00.000Z',
+      geometry: { type: 'Polygon', coordinates: [[[-88.123, 41.9], [-88, 41.9], [-88, 42], [-88.123, 41.9]]] }
+    })
+  })
+
+  it('reads multipolygons', () => {
+    const [warning] = normalizeWarnings({ features: [feature({ event: 'Flood Warning' }, { type: 'MultiPolygon', coordinates: [square, square] })] }, now)
+    expect(warning?.geometry.type).toBe('MultiPolygon')
+    expect(warning?.kind).toBe('flood')
+  })
+
+  it('leaves out zone-based alerts, other events, broken outlines, cancellations, tests and expired warnings', () => {
+    const features = [
+      feature({ event: 'Winter Storm Warning' }),
+      feature({ event: 'Tornado Warning' }, null),
+      feature({ event: 'Tornado Warning' }, { type: 'Polygon', coordinates: [[[0, 0], [1, 1]]] }),
+      feature({ event: 'Tornado Warning' }, { type: 'Point', coordinates: [0, 0] }),
+      feature({ event: 'Tornado Warning', messageType: 'Cancel' }),
+      feature({ event: 'Tornado Warning', status: 'Test' }),
+      feature({ event: 'Tornado Warning', expires: '2026-12-17T12:59:00Z' })
+    ]
+    expect(normalizeWarnings({ features }, now)).toEqual([])
+  })
+
+  it('uses the end of the event over the message expiry', () => {
+    const [warning] = normalizeWarnings({ features: [feature({ event: 'Flash Flood Warning', expires: '2026-12-17T12:00:00Z', ends: '2026-12-17T18:00:00Z' })] }, now)
+    expect(warning?.expires).toBe('2026-12-17T18:00:00.000Z')
+  })
+
+  it('orders the most severe kinds last, so they are drawn on top', () => {
+    const warnings = normalizeWarnings({
+      features: [
+        feature({ event: 'Tornado Warning', id: 'a' }),
+        feature({ event: 'Snow Squall Warning', id: 'b' }),
+        feature({ event: 'Severe Thunderstorm Warning', id: 'c' })
+      ]
+    }, now)
+    expect(warnings.map(warning => warning.kind)).toEqual(['winter', 'severe-thunderstorm', 'tornado'])
   })
 })

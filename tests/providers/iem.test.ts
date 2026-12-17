@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { forecastFrames, observedFrame, observedFrames, scanTimestamp } from '../../server/providers/iem/radar'
+import {
+  forecastFrames,
+  forecastLeads,
+  observedFrame,
+  observedFrames,
+  parseRunTime,
+  scanTimestamp,
+  unpinnedForecastFrames
+} from '../../server/providers/iem/radar'
 
 describe('observed radar frames', () => {
   it('addresses a scan by its UTC timestamp', () => {
@@ -47,26 +55,73 @@ describe('observed radar frames', () => {
 })
 
 describe('forecast radar frames', () => {
-  it('are simulations addressed by lead time, with no clock time claimed', () => {
-    expect(forecastFrames([15, 720])).toEqual([
+  const run = new Date('2026-12-17T10:00:00Z')
+
+  it('are pinned to their run and carry the time they show', () => {
+    expect(forecastFrames(run, [180, 1080])).toEqual([
+      {
+        kind: 'forecast',
+        time: '2026-12-17T13:00:00.000Z',
+        leadMinutes: 180,
+        tileUrl: 'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/hrrr::REFD-F0180-202612171000/{z}/{x}/{y}.png'
+      },
+      {
+        kind: 'forecast',
+        time: '2026-12-18T04:00:00.000Z',
+        leadMinutes: 1080,
+        tileUrl: 'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/hrrr::REFD-F1080-202612171000/{z}/{x}/{y}.png'
+      }
+    ])
+  })
+
+  it('start at the step in progress, not at times that have passed', () => {
+    // The run reached the site three hours after it started: its first 3 hours are history.
+    const leads = forecastLeads(run, new Date('2026-12-17T13:07:00Z'))
+    expect(leads[0]).toBe(180)
+  })
+
+  it('are half-hourly for three hours, then hourly to the end of the run', () => {
+    const leads = forecastLeads(run, new Date('2026-12-17T13:07:00Z'))
+    expect(leads.slice(0, 7)).toEqual([180, 210, 240, 270, 300, 330, 360])
+    expect(leads.slice(7, 10)).toEqual([420, 480, 540])
+    expect(leads.at(-1)).toBe(1080)
+    expect(new Set(leads).size).toBe(leads.length)
+  })
+
+  it('begin at the analysis when the run has only just started', () => {
+    expect(forecastLeads(run, new Date('2026-12-17T10:05:00Z'))[0]).toBe(0)
+  })
+
+  it('fall back to lead times, with no clock time claimed, when the run is unknown', () => {
+    expect(unpinnedForecastFrames([15])).toEqual([
       {
         kind: 'forecast',
         time: null,
         leadMinutes: 15,
         tileUrl: 'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/hrrr::REFD-F0015-0/{z}/{x}/{y}.png'
-      },
-      {
-        kind: 'forecast',
-        time: null,
-        leadMinutes: 720,
-        tileUrl: 'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/hrrr::REFD-F0720-0/{z}/{x}/{y}.png'
       }
     ])
   })
 
   it('never share a kind with observed frames', () => {
-    const kinds = new Set(forecastFrames().map(frame => frame.kind))
+    const kinds = new Set([...unpinnedForecastFrames(), ...forecastFrames(run, [0, 60])].map(frame => frame.kind))
     expect([...kinds]).toEqual(['forecast'])
-    expect(forecastFrames().length).toBeGreaterThan(5)
+    expect(unpinnedForecastFrames().length).toBeGreaterThan(5)
+  })
+})
+
+describe('HRRR run time', () => {
+  const now = new Date('2026-12-17T13:07:00Z')
+
+  it('is read from IEM\'s metadata', () => {
+    expect(parseRunTime({ model_init_utc: '2026-12-17T10:00:00Z' }, now)?.toISOString()).toBe('2026-12-17T10:00:00.000Z')
+  })
+
+  it('is distrusted when missing, unreadable, in the future or older than the run lasts', () => {
+    expect(parseRunTime(null, now)).toBeNull()
+    expect(parseRunTime({}, now)).toBeNull()
+    expect(parseRunTime({ model_init_utc: 'soon' }, now)).toBeNull()
+    expect(parseRunTime({ model_init_utc: '2026-12-17T14:00:00Z' }, now)).toBeNull()
+    expect(parseRunTime({ model_init_utc: '2026-12-16T18:00:00Z' }, now)).toBeNull()
   })
 })

@@ -32,7 +32,14 @@ account.
 - **10 Day**: one row per day, each expanding to feels-like range, precipitation, wind, UV, sunrise and
   sunset.
 - **Radar**: an observed NEXRAD loop for the contiguous United States on a vector map, and, as a
-  separate and clearly labelled mode, a simulated-reflectivity forecast from the HRRR model.
+  separate and clearly labelled mode, a simulated-reflectivity forecast from the HRRR model, shown at
+  the clock times it forecasts. Clear-air returns (insects, birds, ground clutter) are removed from the
+  imagery, the color key is drawn from the radar's own palette, and active storm-based warnings
+  (tornado, severe thunderstorm, flood, snow squall) are outlined on the map.
+- **News**: what NOAA's forecasters are writing, quoted rather than rewritten: the Weather Prediction
+  Center's national headlines, the Storm Prediction Center's outlooks and mesoscale discussions, the
+  Climate Prediction Center's two-week outlook, active tropical cyclones and space weather watches, and
+  for a US place its forecast office's key messages. Each discussion's full text has its own page.
 - **Alerts**: active National Weather Service alerts for US locations, re-checked every two minutes
   while a page is open.
 - **Location search** with autocomplete, "use my location", recent places and favorites. Every location
@@ -52,9 +59,8 @@ Three things it is careful about:
 - **Time zones.** Every time on a page is in the location's time zone, including across daylight-saving
   changes, whatever zone the visitor or the server is in.
 
-News, air quality detail, an astronomy page, historical weather and forecast model comparison are
-planned and not built. The News page currently links to official NOAA sources. See
-[docs/FEATURE_CHECKLIST.md](docs/FEATURE_CHECKLIST.md).
+Air quality detail, an astronomy page, historical weather and forecast model comparison are planned
+and not built. See [docs/FEATURE_CHECKLIST.md](docs/FEATURE_CHECKLIST.md).
 
 ## Privacy
 
@@ -71,10 +77,11 @@ planned and not built. The News page currently links to official NOAA sources. S
 | Source | Used for | Terms |
 |---|---|---|
 | [Open-Meteo](https://open-meteo.com/) | Forecast, air quality, place search | CC BY 4.0. The free API is for non-commercial use |
-| [NOAA National Weather Service](https://www.weather.gov/) | Alerts and station observations (US) | Public domain |
+| [NOAA National Weather Service](https://www.weather.gov/) | Alerts, warning outlines and station observations (US); forecast discussions and outlooks from forecast offices, WPC, SPC and CPC | Public domain |
+| [NOAA National Hurricane Center](https://www.nhc.noaa.gov/) | Active tropical cyclones | Public domain |
 | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/) | NEXRAD and HRRR radar tiles | Free with credit |
 | [OpenFreeMap](https://openfreemap.org/) | Base map | © OpenMapTiles, data from OpenStreetMap contributors |
-| [NOAA Space Weather Prediction Center](https://www.swpc.noaa.gov/) | Planetary K-index forecast, for northern lights | Public domain |
+| [NOAA Space Weather Prediction Center](https://www.swpc.noaa.gov/) | Planetary K-index forecast, for northern lights; space weather watches and warnings | Public domain |
 | [CelesTrak](https://celestrak.org/) | Orbital elements of the space station | Free to use |
 
 Eclipses, moon phases, meteor shower nights and planet positions are computed on the server with

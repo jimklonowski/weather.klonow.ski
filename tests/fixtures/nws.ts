@@ -9,6 +9,7 @@ import type {
 
 export const pointResponse: NwsPointResponse = {
   properties: {
+    cwa: 'LOT',
     observationStations: 'https://api.weather.gov/gridpoints/LOT/75,72/stations',
     timeZone: 'America/Chicago',
     relativeLocation: { properties: { city: 'Chicago', state: 'IL' } }

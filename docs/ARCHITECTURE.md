@@ -18,9 +18,11 @@ app/
   components/              Presentational components; take normalized types as props
   composables/             Data fetching and formatting bound to user preferences
   layouts/default.vue      Header, primary navigation, footer
-  pages/                   index, today/[loc], hourly/[loc], tenday/[loc], radar/[[loc]], news
+  pages/                   index, today/[loc], hourly/[loc], tenday/[loc], radar/[[loc]],
+                           news/[[loc]], news/product/[id]
   stores/                  Pinia: settings (cookie), locations (localStorage)
   utils/mapTheme.ts        Recolors the base map's style from the theme tokens
+  utils/radarTiles.ts      MapLibre protocol that drops clear-air returns from radar tiles
 server/
   api/                     HTTP surface; thin: validate → cached provider call → respond
   providers/               One folder per upstream; `normalize.ts` is pure and unit-tested
@@ -53,7 +55,10 @@ composable may import a provider type or read a provider field name.**
 | `WeatherAlert` / `AlertsResult` | Official alerts and whether the region is supported |
 | `AirQuality` | AQI and pollutant concentrations (modelled), with the next 24 hours of AQI |
 | `SkyEvent` / `SkyResult` | What is visible in the sky over the next 48 hours: eclipses, full moon, meteor showers, conjunctions, aurora, space station passes |
-| `RadarFrame` / `RadarFrameSet` | Tile layers in time order, each `kind: 'observed' \| 'forecast'` |
+| `RadarFrame` / `RadarFrameSet` | Tile layers in time order, each `kind: 'observed' \| 'forecast'`, with the valid time and, for the simulation, the model run |
+| `RadarWarning` / `RadarWarningsResult` | Storm-based warnings nationwide, with their outlines |
+| `NewsItem` / `NationalNews` / `LocalNews` | Forecasters' products as feed items: agency, title, tag, headline, key points and a paragraph, all quoted |
+| `NewsProduct` | The full text of one product |
 | `DataSource` | Attribution: provider name, URL, license |
 
 Conventions on the wire:
@@ -89,7 +94,11 @@ Each adapter implements an interface from `server/providers/types.ts` and is reg
 | Station observations | NOAA/NWS `api.weather.gov` | US only; nearest stations to the grid point |
 | Reverse lookup of coordinates | NWS `points` (US) | Elsewhere the label is the coordinates |
 | Observed radar | IEM NEXRAD composite tiles | Contiguous US |
-| Simulated radar | IEM HRRR reflectivity tiles | Model forecast; separate mode |
+| Simulated radar | IEM HRRR reflectivity tiles | Model forecast; separate mode; pinned to the run IEM publishes |
+| Warning outlines | NOAA/NWS `api.weather.gov` active alerts | Storm-based warnings only (they carry a polygon) |
+| Forecast discussions and outlooks | NOAA/NWS `api.weather.gov` products | WPC, SPC and CPC nationally; the forecast office's AFD and HWO for a US point |
+| Tropical cyclones | NHC `CurrentStorms.json`; NHC outlooks via `api.weather.gov` | Outlooks only in season |
+| Space weather messages | NOAA SWPC `alerts.json` | Only those reaching the NOAA G, S or R scales |
 | Basemap | OpenFreeMap | Vector tiles, loaded by the browser |
 
 ### Observed versus modelled
@@ -102,6 +111,47 @@ value labelled **Model estimate**. The two are never silently mixed.
 
 Radar follows the same rule: the observed loop and the HRRR simulation are separate modes with different
 labels and never share a timeline.
+
+### Radar imagery
+
+Both radar modes arrive as PNG tiles painted with IEM's 8-bit "N0Q" palette: 255 colors for -32 to
+95 dBZ in half-dBZ steps, each color used for exactly one value (`shared/utils/radar.ts`). Two things
+follow from that:
+
+- **The legend is drawn from the palette itself**, so the key cannot disagree with the map.
+- **Clear-air returns are removed in the browser.** Everything under 5 dBZ (insects, birds, ground
+  clutter round each radar) is the grey, olive and beige speckle that is not weather. MapLibre loads the
+  tiles through a protocol of the app's own (`app/utils/radarTiles.ts`) that makes those pixels
+  transparent before the tile is drawn. A color outside the palette is left alone, so an unexpected tile
+  shows as it came.
+
+HRRR runs reach IEM two to three hours after they start. The run time IEM publishes
+(`refd_0000.json`) turns each lead time into the clock time it shows; the frames start at the step in
+progress (earlier ones have passed), run half-hourly for three hours and hourly to the end of the run, and
+their tiles are addressed by run so a newer run cannot swap imagery under a label. Without the run time
+the frames fall back to "+lead" labels and the newest run.
+
+### News
+
+The News page quotes NOAA's forecasters; nothing on it is written by this site.
+`server/providers/nws/products.ts` reads each center's own conventions and returns lines from the
+product, unedited:
+
+| Product | What the item shows |
+| --- | --- |
+| WPC short-range and extended discussions | The `...headline...` paragraphs, then the first paragraph of prose |
+| SPC Day 1 and Day 2 outlooks | The risk line, its level ("Slight risk") and the `...SUMMARY...` |
+| SPC mesoscale discussions | Area affected, what it concerns, summary; only while valid |
+| CPC 6–10 and 8–14 day discussion | The two periods and the paragraph on temperature |
+| NHC tropical weather outlooks | Each disturbance's seven-day formation chance, or the "not expected" line |
+| Forecast office AFD | Its `.KEY MESSAGES...` bullets, or the opening of its synopsis or discussion |
+| Forecast office HWO | Today and tonight, and the days after, when issued in the last 30 hours |
+| NHC active storms, SWPC messages | Name and latest advisory; title, level by day and comment |
+
+When a product does not follow its convention the item carries less, never a guess. Each NWS product
+has a full-text page (`/news/product/{id}`) with the transmission header removed; only the product
+types listed above are served there. Each national feed is optional: one that fails is named in
+`unavailable` and the rest are shown.
 
 ### Sky events
 
@@ -170,6 +220,10 @@ All routes are `GET`, return JSON, validate input with Zod, and respond with a n
 | `/api/weather/air-quality?lat=&lon=` | `AirQuality` | 30 min / 3 h |
 | `/api/weather/sky?lat=&lon=` | `SkyResult` | 30 min / 3 h (Kp forecast 30 min / 6 h, orbit 6 h / 3 d) |
 | `/api/radar/frames` | `RadarFrameSet` | 1 min / 5 min |
+| `/api/radar/warnings` | `RadarWarningsResult` | 1 min / 2 min |
+| `/api/news/national` | `NationalNews` | 5 min / 30 min |
+| `/api/news/local?lat=&lon=` | `LocalNews` for the point's forecast office | 10 min / 1 h |
+| `/api/news/products/{id}` | `NewsProduct` | 30 d (issued products never change) |
 | `/api/health` | `{ status }` | none |
 
 Location pages make one request, to the bundle route. The forecast is required; the other layers each
@@ -241,7 +295,9 @@ missing (local development) or errors, requests are let through.
 
 ## Routing and shareable URLs
 
-`/{section}/{loc}` where section is `today`, `hourly`, `tenday` or `radar`.
+`/{section}/{loc}` where section is `today`, `hourly`, `tenday`, `radar` or `news`. Radar and News also
+work without a place (`/radar`, `/news`): the national view. A product's full text is at
+`/news/product/{id}`, the id being api.weather.gov's.
 
 `loc` is a self-describing token (`shared/utils/location.ts`):
 
@@ -267,7 +323,8 @@ are self-hosted at build time. The only third-party requests made by the browser
 Radar page (OpenFreeMap, IEM).
 
 On the Radar page only the frame on screen is loaded until the visitor presses play or scrubs, so an
-idle page asks the radar provider for one set of tiles, not a whole loop.
+idle page asks the radar provider for one set of tiles, not a whole loop. Once playing, the loop waits
+(up to three seconds) for a frame whose tiles are still loading instead of showing an empty map.
 
 ## Attribution and licensing
 
@@ -276,7 +333,8 @@ Rendered in the footer on every page and inline next to the data it applies to.
 | Source | Terms | How it is credited |
 | --- | --- | --- |
 | Open-Meteo | CC BY 4.0; free tier non-commercial | "Weather data by Open-Meteo.com" with link |
-| NOAA / NWS | US public domain; identify the client with a `User-Agent` | Named as source of alerts and observations; link to weather.gov |
+| NOAA / NWS (incl. WPC, SPC, CPC products) | US public domain; identify the client with a `User-Agent` | Named as source of alerts, observations and discussions; each news item names its center and links its copy |
+| NOAA NHC | US public domain | Named in the footer and on the News page |
 | Iowa Environmental Mesonet | Free to use with credit | Named on the radar page |
 | OpenFreeMap / OpenMapTiles / OpenStreetMap | ODbL data, attribution required | Map attribution control |
 | Meteocons (Bas Milius) | MIT | Credits in README |

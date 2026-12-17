@@ -6,7 +6,7 @@
  * not a failure: it is reported through `supported: false` / `null`.
  */
 
-import type { AirQuality, Coordinates, Forecast, Observation, RadarFrameSet, WeatherAlert, WeatherLocation } from '../../shared/types/weather'
+import type { AirQuality, Coordinates, Forecast, NewsItem, NewsProduct, Observation, RadarFrameSet, RadarWarning, WeatherAlert, WeatherLocation } from '../../shared/types/weather'
 
 export interface ForecastProvider {
   getForecast(point: Coordinates): Promise<Forecast>
@@ -30,6 +30,25 @@ export interface RegionalResult<T> {
 
 export interface AlertsProvider {
   getAlerts(point: Coordinates): Promise<RegionalResult<WeatherAlert[]>>
+  /** Every active warning issued for a drawn area, with its outline, nationwide. */
+  getWarnings(): Promise<RadarWarning[]>
+}
+
+/** Products written by forecasters, read for the news page. */
+export interface NewsProvider {
+  /** The national centers' discussions and outlooks; a product that cannot be loaded is named in `unavailable`. */
+  getNationalProducts(now: Date): Promise<{ items: NewsItem[], unavailable: string[] }>
+  /** The forecast office responsible for a point; null where there is none. */
+  getOffice(point: Coordinates): Promise<string | null>
+  /** An office's own discussion and outlook. */
+  getOfficeProducts(office: string, now: Date): Promise<{ officeName: string | null, items: NewsItem[] }>
+  /** The full text of a featured product; null when there is no such product or it is not one this site shows. */
+  getProduct(id: string): Promise<NewsProduct | null>
+}
+
+export interface TropicalProvider {
+  /** Active tropical cyclones, one item each; an empty list when the tropics are quiet. */
+  getActiveStorms(): Promise<NewsItem[]>
 }
 
 export interface PlaceName {
@@ -60,6 +79,8 @@ export interface KpForecastStep {
 export interface SpaceWeatherProvider {
   /** Recent and forecast K index, oldest first. */
   getKpForecast(): Promise<KpForecastStep[]>
+  /** Recent watches, warnings and alerts that reach the NOAA space weather scales, newest first. */
+  getAlerts(now: Date): Promise<NewsItem[]>
 }
 
 /** A satellite's orbit at an instant, as published by a tracking service. */

@@ -4,7 +4,20 @@
  */
 
 import type { H3Event } from 'h3'
-import type { AirQuality, AlertsResult, Forecast, ObservationResult, RadarFrameSet, SkyResult, WeatherLocation } from '#shared/types/weather'
+import type {
+  AirQuality,
+  AlertsResult,
+  Forecast,
+  LocalNews,
+  NationalNews,
+  NewsItem,
+  NewsProduct,
+  ObservationResult,
+  RadarFrameSet,
+  RadarWarningsResult,
+  SkyResult,
+  WeatherLocation
+} from '#shared/types/weather'
 import { coordinatesToken, formatCoordinates, parseLocationToken, roundCoordinate } from '#shared/utils/location'
 import { providers } from '../providers'
 import { skyEvents } from '../providers/astronomy/sky'
@@ -25,6 +38,13 @@ export const CACHE_TTL = {
   place: { maxAge: 30 * DAY, staleMaxAge: 30 * DAY },
   point: { maxAge: 7 * DAY, staleMaxAge: 7 * DAY },
   radar: { maxAge: MINUTE, staleMaxAge: 5 * MINUTE },
+  // Warnings on the radar map follow the alerts rule: nothing older than 3 minutes.
+  warnings: { maxAge: MINUTE, staleMaxAge: 2 * MINUTE },
+  // Discussions are issued a few times a day; mesoscale discussions every hour or so in active weather.
+  nationalNews: { maxAge: 5 * MINUTE, staleMaxAge: 30 * MINUTE },
+  localNews: { maxAge: 10 * MINUTE, staleMaxAge: HOUR },
+  // A product's text never changes once issued (a correction is a new product).
+  product: { maxAge: 30 * DAY, staleMaxAge: 0 },
   // Positions in the sky are computed here, not fetched; they are cached to save the arithmetic.
   sky: { maxAge: 30 * MINUTE, staleMaxAge: 3 * HOUR },
   kpForecast: { maxAge: 30 * MINUTE, staleMaxAge: 6 * HOUR },
@@ -143,5 +163,74 @@ export async function resolveLocation(event: H3Event, token: string): Promise<We
 }
 
 export function getRadarFrames(event: H3Event): Promise<RadarFrameSet> {
-  return cached({ event, name: 'radar-frames', key: 'conus', ...CACHE_TTL.radar }, () => providers.radar.getFrames())
+  // v2: forecast frames carry clock times and the run they come from.
+  return cached({ event, name: 'radar-frames-v2', key: 'conus', ...CACHE_TTL.radar }, () => providers.radar.getFrames())
+}
+
+export function getRadarWarnings(event: H3Event): Promise<RadarWarningsResult> {
+  return cached({ event, name: 'radar-warnings', key: 'national', ...CACHE_TTL.warnings }, async () => ({
+    status: 'ok',
+    warnings: await providers.alerts.getWarnings(),
+    source: SOURCES.nws,
+    fetchedAt: new Date().toISOString()
+  }))
+}
+
+/**
+ * The national centers' products, the active tropical cyclones and space weather messages, newest
+ * first. Each feed is optional: one that cannot be loaded is named in `unavailable` and the rest
+ * are still returned. Throws only when every feed failed.
+ */
+export function getNationalNews(event: H3Event): Promise<NationalNews> {
+  return cached({ event, name: 'news-national', key: 'us', ...CACHE_TTL.nationalNews }, async () => {
+    const now = new Date()
+    const [products, storms, space] = await Promise.allSettled([
+      providers.news.getNationalProducts(now),
+      providers.tropical.getActiveStorms(),
+      providers.spaceWeather.getAlerts(now)
+    ])
+
+    const items: NewsItem[] = []
+    const unavailable: string[] = []
+    if (products.status === 'fulfilled') {
+      items.push(...products.value.items)
+      unavailable.push(...products.value.unavailable)
+    }
+    else {
+      unavailable.push('nws-products')
+    }
+    if (storms.status === 'fulfilled') items.push(...storms.value)
+    else unavailable.push('nhc-storms')
+    if (space.status === 'fulfilled') items.push(...space.value)
+    else unavailable.push('swpc-alerts')
+
+    for (const layer of [products, storms, space]) {
+      if (layer.status === 'rejected') console.warn('[news] feed unavailable:', (layer.reason as Error)?.message)
+    }
+    if (!items.length && unavailable.length) throw new UpstreamError('news', 'unavailable', null, 'news: every feed failed')
+
+    return {
+      items: items.sort((a, b) => b.issued.localeCompare(a.issued)),
+      unavailable,
+      tropicsQuiet: storms.status === 'fulfilled' && storms.value.length === 0,
+      sources: [SOURCES.nws, SOURCES.wpc, SOURCES.spc, SOURCES.cpc, SOURCES.nhc, SOURCES.swpc],
+      fetchedAt: now.toISOString()
+    }
+  })
+}
+
+/** The discussion and outlook of the forecast office responsible for a point (US only). */
+export async function getLocalNews(event: H3Event, latitude: number, longitude: number): Promise<LocalNews> {
+  const office = await providers.news.getOffice(rounded(latitude, longitude, 2))
+  if (!office) return { supported: false, status: 'ok', office: null, officeName: null, items: [], fetchedAt: new Date().toISOString() }
+  return cached({ event, name: 'news-office', key: office, ...CACHE_TTL.localNews }, async () => {
+    const now = new Date()
+    const { officeName, items } = await providers.news.getOfficeProducts(office, now)
+    return { supported: true, status: 'ok', office, officeName, items, fetchedAt: now.toISOString() }
+  })
+}
+
+/** The full text of a featured product; null when there is none by that id. */
+export function getNewsProduct(event: H3Event, id: string): Promise<NewsProduct | null> {
+  return cached({ event, name: 'news-product', key: id, ...CACHE_TTL.product }, () => providers.news.getProduct(id))
 }

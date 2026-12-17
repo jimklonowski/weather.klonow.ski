@@ -6,8 +6,9 @@ Radar / News shape of the big weather sites, with no ads, popups, tracking or ac
 Companion documents: [ARCHITECTURE.md](ARCHITECTURE.md) (how it is built) and
 [FEATURE_CHECKLIST.md](FEATURE_CHECKLIST.md) (what is done, in priority order).
 
-**Status:** phases 0 to 2 are built (radar without alert polygons). Phases 3 and 4 have not been
-started; the News page is a placeholder that links to official sources.
+**Status:** phases 0 to 2 are built, with storm-based warning outlines on the radar map. Phase 3 has
+not been started. From phase 4 the News page is built (a feed of official products); historical
+weather and model comparison are not.
 
 ## Goals
 

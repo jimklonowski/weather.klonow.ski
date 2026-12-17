@@ -46,5 +46,29 @@ export const SOURCES = {
     id: 'celestrak',
     name: 'CelesTrak',
     url: 'https://celestrak.org/'
+  },
+  wpc: {
+    id: 'noaa-wpc',
+    name: 'NOAA Weather Prediction Center',
+    url: 'https://www.wpc.ncep.noaa.gov/',
+    license: 'Public domain'
+  },
+  spc: {
+    id: 'noaa-spc',
+    name: 'NOAA Storm Prediction Center',
+    url: 'https://www.spc.noaa.gov/',
+    license: 'Public domain'
+  },
+  cpc: {
+    id: 'noaa-cpc',
+    name: 'NOAA Climate Prediction Center',
+    url: 'https://www.cpc.ncep.noaa.gov/',
+    license: 'Public domain'
+  },
+  nhc: {
+    id: 'noaa-nhc',
+    name: 'NOAA National Hurricane Center',
+    url: 'https://www.nhc.noaa.gov/',
+    license: 'Public domain'
   }
 } as const satisfies Record<string, DataSource>

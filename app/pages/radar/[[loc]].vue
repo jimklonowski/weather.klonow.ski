@@ -1,23 +1,33 @@
 <script setup lang="ts">
-import type { RadarFrame, RadarFrameSet, WeatherLocation } from '#shared/types/weather'
+import type { RadarFrame, RadarFrameSet, RadarWarning, RadarWarningsResult, WarningKind, WeatherLocation } from '#shared/types/weather'
 import { CONUS_RADAR_BOUNDS, formatLocationName, isWithinBounds } from '#shared/utils/location'
-import { formatRelativeTime, timeZoneAbbreviation } from '#shared/utils/time'
+import { LEGEND_MAX_DBZ, MIN_DISPLAY_DBZ, legendGradient, radarFrameKey } from '#shared/utils/radar'
+import { formatRelativeTime, formatTimeFromNow, timeZoneAbbreviation } from '#shared/utils/time'
 
 type Mode = 'observed' | 'forecast'
 
 const STEP_MS = 500
 /** Ticks to rest on the newest frame before the loop restarts. */
 const HOLD_TICKS = 3
+/** Ticks playback waits for a frame that is still loading before moving on without it. */
+const LOAD_WAIT_TICKS = 6
 const REFRESH_MS = 2 * 60 * 1000
 
 /**
- * NWS base-reflectivity scale, light to extreme (5 to 70 dBZ in steps of 5). The one place on the
- * site with literal colors, and it has to be: this is the key to the radar imagery, whose pixels
- * arrive in exactly these colors whatever the theme. A key that moved with the mode would lie.
+ * The key to the radar imagery, drawn from the same palette the tiles are painted with
+ * (shared/utils/radar.ts), so it cannot disagree with them. Literal colors, and they have to be:
+ * the pixels arrive in exactly these colors whatever the theme. A key that moved with the mode
+ * would lie.
  */
-const REFLECTIVITY = [
-  '#04e9e7', '#019ff4', '#0300f4', '#02fd02', '#01c501', '#008e00', '#fdf802',
-  '#e5bc00', '#fd9500', '#fd0000', '#d40000', '#bc0000', '#f800fd', '#9854c6'
+const LEGEND = legendGradient()
+
+/** Warning kinds in the order the key lists them, with the class of the token each is drawn in. */
+const WARNING_KEY: { kind: WarningKind, label: string, swatch: string }[] = [
+  { kind: 'tornado', label: 'Tornado', swatch: 'bg-danger' },
+  { kind: 'severe-thunderstorm', label: 'Severe storm', swatch: 'bg-ember' },
+  { kind: 'flood', label: 'Flood', swatch: 'bg-accent' },
+  { kind: 'winter', label: 'Snow squall', swatch: 'bg-warn' },
+  { kind: 'other', label: 'Other', swatch: 'bg-dim' }
 ]
 
 const route = useRoute()
@@ -47,16 +57,46 @@ const { data: frameSet, error: framesError, status, refresh } = useFetch<RadarFr
   lazy: true
 })
 
+// Warning outlines: optional, so the radar never waits for them.
+const { data: warningSet, refresh: refreshWarnings } = useFetch<RadarWarningsResult>('/api/radar/warnings', {
+  server: false,
+  lazy: true
+})
+
 const mode = ref<Mode>('observed')
 const index = ref(0)
 const playing = ref(false)
 /** Set once the visitor plays or scrubs: from then on every frame is loaded. */
 const preload = ref(false)
 let hold = 0
+let waited = 0
 
 const frames = computed<RadarFrame[]>(() => frameSet.value?.[mode.value] ?? [])
 const frame = computed(() => frames.value[index.value] ?? null)
 const lastIndex = computed(() => Math.max(0, frames.value.length - 1))
+
+/** Frames whose tiles for the current view are on the map (reported by RadarMap). */
+const loadedKeys = ref(new Set<string>())
+function onLoaded(keys: string[]) {
+  loadedKeys.value = new Set(keys)
+}
+const loadedCount = computed(() => frames.value.filter(item => loadedKeys.value.has(radarFrameKey(item))).length)
+const buffering = computed(() => preload.value && frames.value.length > 1 && loadedCount.value < frames.value.length)
+
+const showWarnings = ref(true)
+const warnings = computed<RadarWarning[]>(() => warningSet.value?.warnings ?? [])
+const selectedIds = ref<string[]>([])
+const selected = computed(() => selectedIds.value
+  .map(id => warnings.value.find(warning => warning.id === id))
+  .filter(warning => warning !== undefined))
+
+watch(showWarnings, (value) => {
+  if (!value) selectedIds.value = []
+})
+// A warning that has expired or been cancelled leaves the card with it.
+watch(warnings, () => {
+  selectedIds.value = selectedIds.value.filter(id => warnings.value.some(warning => warning.id === id))
+})
 
 /** Observed loops open on the newest scan; simulations on the nearest lead time. */
 function resetIndex() {
@@ -77,16 +117,21 @@ watch(frames, (_, previous) => {
 
 const { pause, resume } = useIntervalFn(() => {
   if (frames.value.length < 2) return
-  if (index.value >= lastIndex.value) {
-    if (hold < HOLD_TICKS) {
-      hold++
-      return
-    }
-    hold = 0
-    index.value = 0
+  if (index.value >= lastIndex.value && hold < HOLD_TICKS) {
+    hold++
     return
   }
-  index.value++
+  const next = index.value >= lastIndex.value ? 0 : index.value + 1
+  // Hold on the current picture while the next is still arriving, rather than show an empty map;
+  // after a few ticks move on anyway, so one slow tile cannot stall the loop.
+  const upcoming = frames.value[next]
+  if (upcoming && !loadedKeys.value.has(radarFrameKey(upcoming)) && waited < LOAD_WAIT_TICKS) {
+    waited++
+    return
+  }
+  waited = 0
+  hold = 0
+  index.value = next
 }, STEP_MS, { immediate: false })
 
 watch(playing, (value) => {
@@ -116,7 +161,10 @@ function step(delta: number) {
 if (import.meta.client) {
   const visibility = useDocumentVisibility()
   useIntervalFn(() => {
-    if (visibility.value === 'visible' && !playing.value) refresh()
+    if (visibility.value !== 'visible') return
+    // Warnings are re-checked even mid-loop: they are the part where minutes matter.
+    refreshWarnings()
+    if (!playing.value) refresh()
   }, REFRESH_MS)
 }
 
@@ -131,17 +179,39 @@ function leadLabel(minutes: number): string {
   return rest === 0 ? `+${hours} h` : `+${hours} h ${rest} min`
 }
 
+function clockLabel(time: string): string {
+  return `${format.time(time, timezone.value)} ${timeZoneAbbreviation(time, timezone.value)}`
+}
+
 const frameLabel = computed(() => {
   const current = frame.value
   if (!current) return ''
-  if (current.kind === 'forecast') return current.leadMinutes === null ? '' : leadLabel(current.leadMinutes)
-  if (!current.time) return ''
-  return `${format.time(current.time, timezone.value)} ${timeZoneAbbreviation(current.time, timezone.value)}`
+  if (current.time) return clockLabel(current.time)
+  return current.leadMinutes === null ? '' : leadLabel(current.leadMinutes)
 })
 
-const frameAge = computed(() => frame.value?.kind === 'observed' && frame.value.time
-  ? formatRelativeTime(frame.value.time, now.value)
-  : '')
+/** Under the time: how long ago a scan was taken, or how far ahead a simulation looks. */
+const frameNote = computed(() => {
+  const current = frame.value
+  if (!current) return ''
+  if (current.kind === 'observed') return current.time ? formatRelativeTime(current.time, now.value) : ''
+  if (!current.time) return 'after the model run'
+  const fromNow = formatTimeFromNow(current.time, now.value)
+  return fromNow === 'now' ? 'about now' : fromNow
+})
+
+const forecastDescription = computed(() => {
+  const run = frameSet.value?.forecastRun
+  if (!run) return frameSet.value?.forecastNote ?? 'Simulated reflectivity from a forecast model. Real storms will differ in timing and position.'
+  return `Simulated reflectivity from the HRRR model run that started at ${clockLabel(run)}, shown at the times it forecasts. `
+    + 'Real storms will differ in timing and position.'
+})
+
+function warningUntil(warning: RadarWarning): string | null {
+  return warning.expires ? `Until ${format.dateTime(warning.expires, timezone.value)}` : null
+}
+
+const warningCount = computed(() => warnings.value.length)
 
 const source = computed(() => mode.value === 'observed' ? frameSet.value?.observedSource : frameSet.value?.forecastSource)
 const outsideCoverage = computed(() => location.value ? !isWithinBounds(location.value, CONUS_RADAR_BOUNDS) : false)
@@ -193,7 +263,7 @@ useSeoMeta({
       variant="subtle"
       icon="i-lucide-flask-conical"
       title="This is a model simulation, not radar"
-      :description="frameSet?.forecastNote ?? 'Simulated reflectivity from a forecast model. Real storms will differ in timing and position.'"
+      :description="forecastDescription"
     />
 
     <section class="border border-line bg-raised">
@@ -206,6 +276,10 @@ useSeoMeta({
             :preload="preload"
             :center="location ?? null"
             :attribution="`Radar: ${source?.name ?? 'Iowa Environmental Mesonet'}`"
+            :warnings="warnings"
+            :show-warnings="showWarnings"
+            @loaded="onLoaded"
+            @select="selectedIds = $event"
           />
           <div
             v-else-if="framesError"
@@ -258,17 +332,65 @@ useSeoMeta({
             {{ frameLabel }}
           </p>
           <p
-            v-if="frameAge"
+            v-if="frameNote"
             class="text-meta text-muted"
           >
-            {{ frameAge }}
+            {{ frameNote }}
           </p>
-          <p
-            v-else-if="mode === 'forecast'"
-            class="text-meta text-muted"
+        </div>
+
+        <!-- The warnings under the last click on the map. -->
+        <div
+          v-if="selected.length"
+          class="absolute inset-x-3 bottom-3 flex max-h-[45%] max-w-md flex-col gap-2 overflow-y-auto border border-line-accent bg-raised p-3 shadow-(--panel-shadow) sm:inset-e-auto"
+          role="region"
+          aria-label="Warnings at this spot"
+        >
+          <div class="flex items-center justify-between gap-3">
+            <p class="tui-label">
+              {{ selected.length === 1 ? 'Warning' : `${selected.length} warnings` }} here
+            </p>
+            <UButton
+              icon="i-lucide-x"
+              color="neutral"
+              variant="ghost"
+              size="xs"
+              aria-label="Close"
+              @click="selectedIds = []"
+            />
+          </div>
+          <div
+            v-for="warning in selected"
+            :key="warning.id"
+            class="flex flex-col gap-0.5 border-t border-line pt-2 first-of-type:border-t-0 first-of-type:pt-0"
           >
-            after the model run
-          </p>
+            <p class="flex items-center gap-2 font-medium text-hi">
+              <span
+                class="size-2.5 shrink-0"
+                :class="WARNING_KEY.find(entry => entry.kind === warning.kind)?.swatch"
+                aria-hidden="true"
+              />
+              {{ warning.event }}
+            </p>
+            <p
+              v-if="warningUntil(warning)"
+              class="text-small text-dim"
+            >
+              {{ warningUntil(warning) }}
+            </p>
+            <p
+              v-if="warning.areaDescription"
+              class="line-clamp-2 text-meta text-muted"
+            >
+              {{ warning.areaDescription }}
+            </p>
+            <p
+              v-if="warning.sender"
+              class="text-meta text-faint"
+            >
+              {{ warning.sender }}
+            </p>
+          </div>
         </div>
       </div>
 
@@ -316,19 +438,63 @@ useSeoMeta({
         <div
           class="flex items-center gap-2 text-meta text-muted"
           role="img"
-          aria-label="Colour scale: precipitation intensity from light to extreme"
+          :aria-label="`Colour scale: precipitation intensity from light (${MIN_DISPLAY_DBZ} dBZ) to extreme (${LEGEND_MAX_DBZ} dBZ)`"
+          :title="`${MIN_DISPLAY_DBZ} to ${LEGEND_MAX_DBZ} dBZ`"
         >
           <span>Light</span>
-          <span class="flex h-2.5 w-32 border border-line">
-            <span
-              v-for="color in REFLECTIVITY"
-              :key="color"
-              class="flex-1"
-              :style="{ backgroundColor: color }"
-            />
-          </span>
+          <span
+            class="h-2.5 w-32 border border-line"
+            :style="{ backgroundImage: LEGEND }"
+          />
           <span>Extreme</span>
         </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-3.5 py-2.5 sm:px-5">
+        <button
+          type="button"
+          class="tui-btn"
+          :aria-pressed="showWarnings"
+          @click="showWarnings = !showWarnings"
+        >
+          <UIcon
+            :name="showWarnings ? 'i-lucide-square-check' : 'i-lucide-square'"
+            class="size-3.5"
+          />
+          Warnings
+        </button>
+        <ul
+          v-if="showWarnings"
+          class="flex flex-wrap items-center gap-x-3 gap-y-1 text-meta text-muted"
+          aria-label="Warning colours"
+        >
+          <li
+            v-for="entry in WARNING_KEY"
+            :key="entry.kind"
+            class="flex items-center gap-1.5"
+          >
+            <span
+              class="size-2.5"
+              :class="entry.swatch"
+              aria-hidden="true"
+            />
+            {{ entry.label }}
+          </li>
+        </ul>
+        <p
+          class="text-meta text-faint sm:ms-auto"
+          aria-live="polite"
+        >
+          <template v-if="buffering">
+            Loading frames, {{ loadedCount }} of {{ frames.length }}
+          </template>
+          <template v-else-if="warningSet?.status === 'unavailable'">
+            Warnings could not be loaded right now.
+          </template>
+          <template v-else-if="warningSet && showWarnings">
+            {{ warningCount === 0 ? 'No storm-based warnings in effect.' : `${warningCount} storm-based ${warningCount === 1 ? 'warning' : 'warnings'} in effect. Select one for details.` }}
+          </template>
+        </p>
       </div>
     </section>
 
@@ -344,6 +510,8 @@ useSeoMeta({
         rel="noopener"
         class="text-muted underline-offset-2 transition-colors hover:text-accent hover:underline"
       >{{ source.name }}</a>.
+      Returns under {{ MIN_DISPLAY_DBZ }} dBZ (mostly insects, birds and ground clutter) are left out.
+      Warning outlines from the National Weather Service.
       Base map by OpenFreeMap, © OpenMapTiles, data from OpenStreetMap contributors.
       Frame list updated {{ formatRelativeTime(frameSet.fetchedAt, now) }}.
     </p>

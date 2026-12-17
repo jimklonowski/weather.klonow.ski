@@ -336,7 +336,10 @@ export interface SkyResult {
 export interface RadarFrame {
   /** `observed` = radar measurement; `forecast` = model simulation. Never mixed in one loop. */
   kind: 'observed' | 'forecast'
-  /** Valid time. Null for forecast frames whose model run time is not published. */
+  /**
+   * Valid time: when the scan was taken, or the time a simulation shows. Null for forecast frames
+   * when the model run's start time could not be read.
+   */
   time: string | null
   /** Minutes after the model run, for forecast frames. */
   leadMinutes: number | null
@@ -347,6 +350,8 @@ export interface RadarFrame {
 export interface RadarFrameSet {
   observed: RadarFrame[]
   forecast: RadarFrame[]
+  /** Start of the model run the forecast frames come from; null when it could not be read. */
+  forecastRun: string | null
   /** Caveat to show with the forecast frames. */
   forecastNote: string | null
   observedSource: DataSource
@@ -354,6 +359,109 @@ export interface RadarFrameSet {
   /** [west, south, east, north] */
   coverage: [number, number, number, number]
   fetchedAt: string
+}
+
+/** GeoJSON outline of a warned area: longitude, latitude pairs. */
+export type WarningGeometry
+  = | { type: 'Polygon', coordinates: [number, number][][] }
+    | { type: 'MultiPolygon', coordinates: [number, number][][][] }
+
+/** What a warning is for, which decides how it is drawn. */
+export type WarningKind = 'tornado' | 'severe-thunderstorm' | 'flood' | 'winter' | 'other'
+
+/** A National Weather Service warning drawn as the area it covers (a storm-based warning). */
+export interface RadarWarning {
+  id: string
+  event: string
+  kind: WarningKind
+  severity: AlertSeverity
+  headline: string | null
+  areaDescription: string | null
+  sender: string | null
+  expires: string | null
+  geometry: WarningGeometry
+}
+
+export interface RadarWarningsResult {
+  status: 'ok' | 'unavailable'
+  warnings: RadarWarning[]
+  source: DataSource
+  fetchedAt: string
+}
+
+/** Which product a news item is, which decides its icon and wording. */
+export type NewsKind
+  = | 'area-discussion'
+    | 'hazardous-outlook'
+    | 'short-range'
+    | 'extended-range'
+    | 'convective-outlook'
+    | 'mesoscale-discussion'
+    | 'long-range'
+    | 'tropical-outlook'
+    | 'tropical-storm'
+    | 'space-weather'
+
+/**
+ * One product written by forecasters at a NOAA office, in a form a feed can show: a few lines
+ * taken from its text, with the full text a click away.
+ */
+export interface NewsItem {
+  /** The agency's id for the product. */
+  id: string
+  kind: NewsKind
+  /** Center or office that wrote it, e.g. `Storm Prediction Center`. */
+  agency: string
+  title: string
+  /** The product's own one-line framing, where it has one (a risk level, what a discussion concerns). */
+  tag: string | null
+  /** Headline or area the product is about. */
+  headline: string | null
+  /** Key points, in the product's words. */
+  points: string[]
+  /** A paragraph from the product, in its words. */
+  summary: string | null
+  issued: string
+  /** Id of the full text on this site (`/news/product/{id}`); null when it has none. */
+  productId: string | null
+  /** The product on the agency's own site. */
+  url: string
+}
+
+export interface NationalNews {
+  items: NewsItem[]
+  /** Feeds that could not be loaded; the others are still listed. */
+  unavailable: string[]
+  /** No tropical cyclone is active (false while one is, or when that could not be checked). */
+  tropicsQuiet: boolean
+  sources: DataSource[]
+  fetchedAt: string
+}
+
+export interface LocalNews {
+  /** False when the place is outside the National Weather Service's area. */
+  supported: boolean
+  status: 'ok' | 'unavailable'
+  /** Three-letter id of the forecast office, e.g. `LOT`. */
+  office: string | null
+  /** As the office signs its products, e.g. `National Weather Service Chicago/Romeoville, IL`. */
+  officeName: string | null
+  items: NewsItem[]
+  fetchedAt: string
+}
+
+/** The full text of a product. */
+export interface NewsProduct {
+  id: string
+  code: string
+  name: string
+  /** Issuing office or center, e.g. `KLOT`. */
+  office: string | null
+  issued: string
+  /** The text as written, less the transmission header. */
+  text: string
+  /** The product on the agency's own site. */
+  url: string
 }
 
 /** Error payload returned in `data` by every API route. */

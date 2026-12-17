@@ -6,6 +6,7 @@ import {
   formatMonthDay,
   formatRelativeTime,
   formatTime,
+  formatTimeFromNow,
   formatWeekday,
   isValidTimeZone,
   localDateKey,
@@ -136,6 +137,15 @@ describe('relative time', () => {
 
   it('reads a slightly future instant as "just now"', () => {
     expect(formatRelativeTime('2026-12-14T20:02:00Z', now)).toBe('just now')
+  })
+
+  it('describes a time either side of now, for forecasts', () => {
+    expect(formatTimeFromNow('2026-12-14T20:45:00Z', now)).toBe('in 45 min')
+    expect(formatTimeFromNow('2026-12-14T22:30:00Z', now)).toBe('in 2 h 30 min')
+    expect(formatTimeFromNow('2026-12-15T02:00:00Z', now)).toBe('in 6 h')
+    expect(formatTimeFromNow('2026-12-14T19:40:00Z', now)).toBe('20 min ago')
+    expect(formatTimeFromNow('2026-12-14T20:03:00Z', now)).toBe('now')
+    expect(formatTimeFromNow('2026-12-14T19:57:00Z', now)).toBe('now')
   })
 
   it('counts minutes between instants', () => {

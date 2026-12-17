@@ -1,10 +1,11 @@
 <script setup lang="ts">
 const sources = [
   { label: 'Open-Meteo', to: 'https://open-meteo.com/', note: 'forecast, air quality, place search (CC BY 4.0)' },
-  { label: 'NOAA National Weather Service', to: 'https://www.weather.gov/', note: 'alerts and station observations' },
+  { label: 'NOAA National Weather Service', to: 'https://www.weather.gov/', note: 'alerts, station observations, forecast discussions' },
   { label: 'Iowa Environmental Mesonet', to: 'https://mesonet.agron.iastate.edu/', note: 'radar imagery' },
   { label: 'OpenFreeMap', to: 'https://openfreemap.org/', note: 'maps, © OpenMapTiles, data from OpenStreetMap' },
-  { label: 'NOAA Space Weather Prediction Center', to: 'https://www.swpc.noaa.gov/', note: 'northern lights outlook' },
+  { label: 'NOAA Space Weather Prediction Center', to: 'https://www.swpc.noaa.gov/', note: 'northern lights outlook, space weather alerts' },
+  { label: 'NOAA National Hurricane Center', to: 'https://www.nhc.noaa.gov/', note: 'active tropical cyclones' },
   { label: 'CelesTrak', to: 'https://celestrak.org/', note: 'space station orbit' }
 ]
 

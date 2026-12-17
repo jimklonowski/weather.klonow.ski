@@ -2,7 +2,7 @@
  * NOAA National Weather Service (api.weather.gov) → normalized model. Pure functions; no I/O.
  */
 
-import type { AlertSeverity, Coordinates, Observation, WeatherAlert, WeatherStation } from '../../../shared/types/weather'
+import type { AlertSeverity, Coordinates, Observation, RadarWarning, WarningGeometry, WarningKind, WeatherAlert, WeatherStation } from '../../../shared/types/weather'
 import { conditionFromText } from '../../../shared/utils/conditions'
 import { haversineKm } from '../../../shared/utils/location'
 import { msToKmh, paToHpa } from '../../../shared/utils/units'
@@ -44,6 +44,8 @@ export interface NwsStationsResponse {
 
 export interface NwsPointResponse {
   properties?: {
+    /** Forecast office responsible for the point, e.g. `LOT`. */
+    cwa?: string
     observationStations?: string
     timeZone?: string
     relativeLocation?: { properties?: { city?: string, state?: string } }
@@ -53,6 +55,7 @@ export interface NwsPointResponse {
 export interface NwsAlertsResponse {
   features?: {
     id?: string
+    geometry?: { type?: string, coordinates?: unknown } | null
     properties?: {
       id?: string
       event?: string
@@ -75,6 +78,7 @@ export interface NwsAlertsResponse {
 }
 
 export interface NwsPoint {
+  office: string | null
   stationsUrl: string | null
   timezone: string | null
   city: string | null
@@ -129,6 +133,7 @@ function apparentTemperature(temperature: number | null, heatIndex: number | nul
 export function normalizePoint(raw: NwsPointResponse): NwsPoint {
   const p = raw.properties
   return {
+    office: p?.cwa && /^[A-Z]{3}$/.test(p.cwa) ? p.cwa : null,
     stationsUrl: p?.observationStations ?? null,
     timezone: p?.timeZone ?? null,
     city: p?.relativeLocation?.properties?.city ?? null,
@@ -244,4 +249,91 @@ export function normalizeAlerts(raw: NwsAlertsResponse, point: Coordinates, now:
   return alerts.sort((a, b) =>
     SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity]
     || (a.onset ?? a.effective ?? '').localeCompare(b.onset ?? b.effective ?? ''))
+}
+
+// --- Storm-based warnings (radar map) ----------------------------------------------------------
+
+/**
+ * Warnings issued for an area drawn by the forecaster rather than for whole counties or zones:
+ * they arrive with their own polygon, and they are the ones that follow what is on the radar.
+ */
+export const WARNING_KINDS: Record<string, WarningKind> = {
+  'Tornado Warning': 'tornado',
+  'Extreme Wind Warning': 'tornado',
+  'Severe Thunderstorm Warning': 'severe-thunderstorm',
+  'Flash Flood Warning': 'flood',
+  'Flood Warning': 'flood',
+  'Snow Squall Warning': 'winter',
+  'Dust Storm Warning': 'other',
+  'Special Marine Warning': 'other'
+}
+
+/** The most severe kinds first, so they are drawn on top. */
+const WARNING_KIND_RANK: Record<WarningKind, number> = { 'other': 0, 'winter': 1, 'flood': 2, 'severe-thunderstorm': 3, 'tornado': 4 }
+
+/** Coordinates to 3 decimals (about 100 m): plenty for a map, and a third of the payload. */
+function roundRing(ring: unknown): [number, number][] | null {
+  if (!Array.isArray(ring) || ring.length < 4) return null
+  const points: [number, number][] = []
+  for (const point of ring) {
+    if (!Array.isArray(point) || typeof point[0] !== 'number' || typeof point[1] !== 'number') return null
+    points.push([Math.round(point[0] * 1000) / 1000, Math.round(point[1] * 1000) / 1000])
+  }
+  return points
+}
+
+function polygonRings(value: unknown): [number, number][][] | null {
+  if (!Array.isArray(value) || !value.length) return null
+  const rings = value.map(roundRing)
+  return rings.every(ring => ring !== null) ? rings as [number, number][][] : null
+}
+
+function warningGeometry(geometry: { type?: string, coordinates?: unknown } | null | undefined): WarningGeometry | null {
+  if (geometry?.type === 'Polygon') {
+    const coordinates = polygonRings(geometry.coordinates)
+    return coordinates ? { type: 'Polygon', coordinates } : null
+  }
+  if (geometry?.type === 'MultiPolygon' && Array.isArray(geometry.coordinates)) {
+    const polygons = geometry.coordinates.map(polygonRings)
+    if (!polygons.length || polygons.some(polygon => polygon === null)) return null
+    return { type: 'MultiPolygon', coordinates: polygons as [number, number][][][] }
+  }
+  return null
+}
+
+/**
+ * Active storm-based warnings with their outlines, least severe first (the drawing order).
+ * Anything without a usable polygon, expired, cancelled or not a real alert is left out.
+ */
+export function normalizeWarnings(raw: NwsAlertsResponse, now: string | number | Date): RadarWarning[] {
+  const nowMs = new Date(now).getTime()
+  const warnings: RadarWarning[] = []
+
+  for (const feature of raw.features ?? []) {
+    const p = feature.properties
+    const kind = p?.event ? WARNING_KINDS[p.event] : undefined
+    if (!p?.event || !kind) continue
+    if (p.status && p.status !== 'Actual') continue
+    if (p.messageType === 'Cancel') continue
+
+    const expires = isoOrNull(p.ends) ?? isoOrNull(p.expires)
+    if (expires && new Date(expires).getTime() <= nowMs) continue
+
+    const geometry = warningGeometry(feature.geometry)
+    if (!geometry) continue
+
+    warnings.push({
+      id: p.id ?? feature.id ?? `${p.event}-${p.effective ?? ''}`,
+      event: p.event,
+      kind,
+      severity: severity(p.severity),
+      headline: p.headline ?? null,
+      areaDescription: p.areaDesc ?? null,
+      sender: p.senderName ?? null,
+      expires,
+      geometry
+    })
+  }
+
+  return warnings.sort((a, b) => WARNING_KIND_RANK[a.kind] - WARNING_KIND_RANK[b.kind])
 }

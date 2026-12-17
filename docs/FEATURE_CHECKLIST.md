@@ -113,7 +113,11 @@ Not built: pollen, and a one-line heads-up on each saved place on the landing pa
 
 ### Tests
 
-- [x] API normalization (Open-Meteo forecast, geocoding, air quality; NWS alerts, observations, stations; IEM radar frames)
+- [x] API normalization (Open-Meteo forecast, geocoding, air quality; NWS alerts, warning polygons,
+  observations, stations; IEM radar frames and HRRR run time)
+- [x] Official product parsing (forecast discussions, outlooks, mesoscale discussions, tropical
+  outlooks), NHC storms, SWPC alerts
+- [x] Radar palette, faint-echo filter and legend
 - [x] Unit conversions
 - [x] Time zones, including daylight-saving changes
 - [x] Forecast transformations
@@ -134,13 +138,19 @@ Not built: pollen, and a one-line heads-up on each saved place on the landing pa
 
 - [x] MapLibre map on OpenFreeMap basemap (client-only)
 - [~] Observed NEXRAD composite loop with play / pause / scrub — the map and latest frame are
-  verified; the playback controls have not been driven by hand
-- [~] HRRR simulated reflectivity as a separate, labelled mode — tile layers verified to exist; the
-  mode has not been viewed in a browser. Frames are labelled by lead time because the provider does
-  not publish the model run time
+  verified; the playback controls have not been driven by hand. Playback waits for unloaded frames
+  (up to six ticks) and the status line counts frames as they load; unit-level only
+- [x] HRRR simulated reflectivity as a separate, labelled mode — viewed in a browser. Frames are
+  pinned to one model run (read from IEM's HRRR metadata), labelled with the clock time they
+  forecast, and the notice names the run's start time
 - [~] Location marker; coverage notice outside the contiguous US — marker verified, notice not viewed
-- [ ] Alert polygons on the map
-- [x] Reflectivity legend
+- [~] Storm-based warning polygons on the map (tornado, severe thunderstorm, flood, snow squall and
+  others), refreshed every two minutes, with a toggle — outlines seen with live flood warnings; the
+  click-for-details card has not been driven by hand
+- [x] Reflectivity legend — matches the IEM tile palette, so every colour on the map appears in it
+- [x] Clear-air returns under 5 dBZ (insects, birds, ground clutter) filtered out in the browser —
+  seen on the live map. Stronger fixed clutter such as wind farms is above the threshold and still
+  shows
 
 ## P3 — Depth pages
 
@@ -156,6 +166,12 @@ Not built: pollen, and a one-line heads-up on each saved place on the landing pa
 
 - [ ] Historical weather (archive API)
 - [ ] Forecast model comparison
-- [~] News: aggregated official products (NWS headlines, forecast discussions, SPC / NHC outlooks) —
-  placeholder page linking to the official sources
+- [x] News: national feed from official products — WPC short- and extended-range discussions, SPC
+  day 1 and day 2 outlooks, CPC 6–10 / 8–14 day outlook, SWPC space weather alerts — seen with live
+  data. SPC mesoscale discussions appear only while one is in effect; unit-tested, not seen live
+- [x] News: local forecast office discussion (key messages) and hazardous weather outlook for the
+  chosen place — seen with live data; places outside the US get a note instead
+- [x] News: full product text on its own page (`/news/product/{id}`) — seen with live data
+- [~] News: NHC active storms and tropical weather outlooks — unit-tested against the documented
+  shapes; the tropics were quiet (off-season) during testing, so neither has been seen live
 - [ ] Installable PWA / offline last forecast

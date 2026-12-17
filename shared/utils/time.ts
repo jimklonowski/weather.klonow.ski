@@ -136,6 +136,20 @@ export function formatRelativeTime(value: DateInput, now: DateInput): string {
   return `${Math.floor(hours / 24)} d ago`
 }
 
+/**
+ * How far an instant is from now, either way: `in 45 min`, `in 2 h 30 min`, `20 min ago`, or
+ * `now` within five minutes. For times a forecast shows, which may sit just behind the clock.
+ */
+export function formatTimeFromNow(value: DateInput, now: DateInput): string {
+  const minutes = Math.round((toDate(value).getTime() - toDate(now).getTime()) / 60000)
+  const span = Math.abs(minutes)
+  if (span < 5) return 'now'
+  const hours = Math.floor(span / 60)
+  const rest = span % 60
+  const text = hours === 0 ? `${rest} min` : rest === 0 ? `${hours} h` : `${hours} h ${rest} min`
+  return minutes > 0 ? `in ${text}` : `${text} ago`
+}
+
 /** Minutes elapsed between two instants (negative if `value` is after `now`). */
 export function minutesSince(value: DateInput, now: DateInput): number {
   return (toDate(now).getTime() - toDate(value).getTime()) / 60000

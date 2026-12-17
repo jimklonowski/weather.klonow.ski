@@ -1,5 +1,4 @@
 <script setup lang="ts">
-const route = useRoute()
 const { section, sectionPath } = useLocationNav()
 
 const items = computed(() => [
@@ -7,7 +6,7 @@ const items = computed(() => [
   { label: 'Hourly', to: sectionPath('hourly'), active: section.value === 'hourly' },
   { label: '10 Day', to: sectionPath('tenday'), active: section.value === 'tenday' },
   { label: 'Radar', to: sectionPath('radar'), active: section.value === 'radar' },
-  { label: 'News', to: '/news', active: route.path.startsWith('/news') }
+  { label: 'News', to: sectionPath('news'), active: section.value === 'news' }
 ])
 </script>
 

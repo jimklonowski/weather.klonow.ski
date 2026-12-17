@@ -1,6 +1,8 @@
-export type LocationSection = 'today' | 'hourly' | 'tenday' | 'radar'
+export type LocationSection = 'today' | 'hourly' | 'tenday' | 'radar' | 'news'
 
-const SECTIONS: LocationSection[] = ['today', 'hourly', 'tenday', 'radar']
+const SECTIONS: LocationSection[] = ['today', 'hourly', 'tenday', 'radar', 'news']
+/** Sections that make sense without a place: the national view. */
+const PLACELESS: LocationSection[] = ['radar', 'news']
 
 /**
  * Which location the navigation should point at: the one in the URL, else the last one viewed.
@@ -23,7 +25,7 @@ export function useLocationNav() {
 
   function sectionPath(name: LocationSection, token: string | null = activeToken.value): string {
     if (token) return `/${name}/${encodeURI(token)}`
-    return name === 'radar' ? '/radar' : '/'
+    return PLACELESS.includes(name) ? `/${name}` : '/'
   }
 
   /** Where choosing a new place should lead: the same section, or Today from elsewhere. */
