@@ -25,6 +25,39 @@ const SUN_EVENTS: Record<SunEventKind, { label: string, icon: string }> = {
   sunset: { label: 'Sunset', icon: 'i-meteocons-sunset-fill' }
 }
 
+/** The hour whose detail row is open; one at a time keeps a 240-row list readable. */
+const openHour = ref<string | null>(null)
+
+/**
+ * Columns the table shows at this width, counted from the hour's own row. The detail cell has to
+ * span exactly that many: a wider `colspan` would add columns to a fixed-layout table and squeeze
+ * the real ones.
+ */
+const columnCount = ref(8)
+
+function measureColumns(row: Element | null | undefined) {
+  if (!(row instanceof HTMLTableRowElement)) return
+  const visible = [...row.cells].filter(cell => cell.getClientRects().length > 0).length
+  if (visible > 0) columnCount.value = visible
+}
+
+function detailId(time: string): string {
+  return `hour-detail-${new Date(time).getTime()}`
+}
+
+function toggleHour(time: string, event: MouseEvent) {
+  measureColumns(event.currentTarget as Element | null)
+  openHour.value = openHour.value === time ? null : time
+}
+
+/** A resize or a turn of the phone can cross a breakpoint and change the column count. */
+function remeasure() {
+  if (openHour.value) measureColumns(document.getElementById(detailId(openHour.value))?.previousElementSibling)
+}
+
+onMounted(() => window.addEventListener('resize', remeasure))
+onBeforeUnmount(() => window.removeEventListener('resize', remeasure))
+
 useSeoMeta({
   title: () => data.value ? `${formatLocationName(data.value.location)} hourly forecast` : 'Hourly forecast',
   description: () => data.value ? `Hour-by-hour forecast for ${formatLocationName(data.value.location)}.` : undefined
@@ -44,6 +77,10 @@ useSeoMeta({
         :hours="chartHours"
         :timezone="timezone"
       />
+
+      <p class="text-meta text-muted">
+        Select an hour for gusts, dew point, cloud cover, visibility and pressure.
+      </p>
 
       <section
         v-for="day in days"
@@ -120,12 +157,32 @@ useSeoMeta({
                 v-for="row in day.rows"
                 :key="`${row.kind}-${row.time}`"
               >
-                <tr v-if="row.kind === 'hour'">
+                <!-- The whole row toggles its detail. The button in the first cell is what a keyboard
+                     or screen reader uses; its click reaches the row's handler by bubbling. -->
+                <tr
+                  v-if="row.kind === 'hour'"
+                  class="cursor-pointer transition-colors hover:bg-row-hover"
+                  :class="{ 'bg-row-hover': openHour === row.hour.time }"
+                  @click="toggleHour(row.hour.time, $event)"
+                >
                   <th
                     scope="row"
                     class="py-1.5 ps-3.5 pe-2 text-start font-normal whitespace-nowrap text-hi sm:ps-5"
                   >
-                    {{ format.hour(row.hour.time, timezone) }}
+                    <button
+                      type="button"
+                      class="cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      :aria-expanded="openHour === row.hour.time"
+                      :aria-controls="openHour === row.hour.time ? detailId(row.hour.time) : undefined"
+                    >
+                      {{ format.hour(row.hour.time, timezone) }}
+                      <!-- No room for the marker beside the time on a phone. -->
+                      <span
+                        aria-hidden="true"
+                        class="ms-1 hidden sm:inline"
+                        :class="openHour === row.hour.time ? 'text-accent' : 'text-muted'"
+                      >{{ openHour === row.hour.time ? '▾' : '▸' }}</span>
+                    </button>
                   </th>
                   <td class="px-2 py-1.5">
                     <span class="flex items-center gap-2">
@@ -163,7 +220,23 @@ useSeoMeta({
                   </td>
                 </tr>
                 <tr
-                  v-else
+                  v-if="row.kind === 'hour' && openHour === row.hour.time"
+                  :id="detailId(row.hour.time)"
+                  class="bg-inset"
+                >
+                  <td
+                    :colspan="columnCount"
+                    class="px-3.5 py-4 sm:px-5"
+                  >
+                    <!-- The table drops the words for the conditions on a phone; say them here. -->
+                    <p class="mb-3 text-body sm:hidden">
+                      {{ conditionLabel(row.hour.condition, row.hour.isDay) }}
+                    </p>
+                    <HourDetail :hour="row.hour" />
+                  </td>
+                </tr>
+                <tr
+                  v-else-if="row.kind !== 'hour'"
                   class="bg-inset"
                 >
                   <td

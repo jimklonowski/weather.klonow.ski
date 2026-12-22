@@ -56,6 +56,10 @@ only checked by lint, types and unit tests are marked `[~]` with a note.
 
 - [x] Today: current conditions, hourly strip, 10-day preview, detail metrics, air quality, sun
 - [x] Hourly: per-hour rows grouped by local day, temperature and precipitation chart
+- [x] Hour detail: selecting an hour, in the Hourly table or the strip on Today, opens feels like,
+  precipitation chance and amount, wind and gusts, humidity and dew point, cloud cover, visibility,
+  pressure and UV — opened in a browser at phone, tablet and desktop widths in the dark theme; not
+  viewed in the paper theme or driven by keyboard
 - [x] 10 Day: per-day rows with expandable detail
 - [x] Observed-vs-model labelling on current conditions
 - [~] NWS alerts banner and detail — the "none", "checking" and "unavailable" states are verified; no

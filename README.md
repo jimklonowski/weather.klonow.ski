@@ -28,7 +28,8 @@ account.
   showers, planets close together, northern lights and bright space station passes.
 - **Hourly**: 10 days hour by hour, grouped by the location's own calendar days, with sunrise and
   sunset marked between the hours they fall in, and a 48-hour chart of temperature and chance of
-  precipitation.
+  precipitation. Selecting an hour, here or in the strip on Today, opens the rest of what the forecast
+  holds for it: gusts, dew point, cloud cover, visibility, pressure and more.
 - **10 Day**: one row per day, each expanding to feels-like range, precipitation, wind, UV, sunrise and
   sunset.
 - **Radar**: an observed NEXRAD loop for the contiguous United States on a vector map, and, as a
