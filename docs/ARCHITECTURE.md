@@ -49,7 +49,7 @@ composable may import a provider type or read a provider field name.**
 | `WeatherLocation` | A place: id (URL token), name, region, country, coordinates, IANA time zone |
 | `CurrentConditions` | Conditions "now", with `kind: 'observation' \| 'model'`, a timestamp and a source |
 | `HourlyForecast` / `DailyForecast` | Forecast steps. Hourly starts at the current local day; daily starts with yesterday, for comparison |
-| `MinutelyPrecipitation` | Precipitation in 15-minute steps for the next 4 hours, only where a model resolves it |
+| `MinutelyPrecipitation` | Precipitation and snowfall in 15-minute steps for the next 4 hours, only where a model resolves it |
 | `Forecast` | Bundle of current (model) + hourly + daily + minutely for a point, with time zone and source |
 | `Observation` | A station report (NWS), with station identity and distance |
 | `WeatherAlert` / `AlertsResult` | Official alerts and whether the region is supported |
@@ -203,6 +203,32 @@ Rules that keep it honest:
 
 Icons and colours per kind live in `app/components/HeadsUpList.vue`, because icon names have to appear
 literally in a component for the icon bundler to include them.
+
+## Precipitation
+
+`shared/utils/precipitation.ts` holds what the site says about rain and snow beyond a percentage. It
+is pure, and the heads-up notes use its test for a wet hour (`isWet`: likely, and more than a trace),
+so the notes and the views below never disagree about whether it rains.
+
+- **Rain and snow are separate figures.** The forecast carries `precipitation` (everything, as liquid),
+  `rain` (the liquid part; the provider's rain and showers added) and `snowfall` (depth). Amounts are
+  shown through `formatRainAndSnow`: a bare amount for rain, "snow" named for snow, both named when
+  both fell. Liquid equivalent is never shown as if it were a depth of snow.
+- **The next three hours** (`nowcast`, drawn by `PrecipitationNowcast.vue` on Today) takes the
+  15-minute steps from the one in progress and grades each by its hourly rate: rain at 2.5 and
+  7.6 mm/h, snow by depth at 1 and 2.5 cm/h, since snow is heavy at a rate of water that would be
+  light rain. The scale gives light, moderate and heavy a third of the height each, so drizzle is
+  still visible beside a downpour. It returns nothing when the steps hold less than 0.2 mm of water
+  and 0.1 cm of snow, or when fewer than four steps are left ahead of "now"; the section is then
+  absent. The bars are plain HTML, so the chart costs Today no charting library and renders on the
+  server.
+- **Spells in the days ahead** (`precipitationEvents`, drawn by `PrecipitationOutlook.vue` on 10 Day)
+  groups the wet hours of the hourly forecast. Up to two dry hours inside a spell are a lull, not an
+  ending. Each spell has its start and end, rain and snow totals, and highest hourly chance; it is
+  rain, snow, or a mix when the smaller part holds at least 15% of the water, and freezing rain or
+  thunderstorms are named over the amounts. Spells under 0.25 mm of rain and 0.1 cm of snow are left
+  out. One already under way counts the hour in progress whole; one that reaches the end of the
+  forecast is marked open and its total reads "at least".
 
 ## API routes
 

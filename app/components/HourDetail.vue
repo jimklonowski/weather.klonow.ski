@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { HourlyForecast } from '#shared/types/weather'
+import { rainAmount } from '#shared/utils/precipitation'
 import { uvCategory } from '#shared/utils/units'
 
 const props = defineProps<{
@@ -33,13 +34,9 @@ const uv = computed(() => uvCategory(props.hour.uvIndex))
           class="text-muted"
         >chance</span>
         <span
-          v-if="(hour.precipitation ?? 0) > 0"
+          v-if="(hour.precipitation ?? 0) > 0 || (hour.snowfall ?? 0) > 0"
           class="text-muted"
-        > · {{ format.precipitation(hour.precipitation) }}</span>
-        <span
-          v-if="(hour.snowfall ?? 0) > 0"
-          class="text-muted"
-        > · snow {{ format.snowfall(hour.snowfall) }}</span>
+        > · {{ format.rainAndSnow(rainAmount(hour), hour.snowfall) }}</span>
       </dd>
     </div>
     <div>

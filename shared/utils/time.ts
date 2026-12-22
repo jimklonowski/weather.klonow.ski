@@ -114,6 +114,12 @@ export function localHour(value: DateInput, timeZone: string): number {
   return Number.parseInt(text, 10)
 }
 
+/** Minute of the hour (0–59) in the given zone: not UTC's where the offset ends in a half hour. */
+export function localMinute(value: DateInput, timeZone: string): number {
+  const part = formatter(timeZone, { minute: 'numeric' }).formatToParts(toDate(value)).find(p => p.type === 'minute')
+  return Number.parseInt(part?.value ?? '0', 10)
+}
+
 /**
  * "Today", "Tomorrow", or the weekday, judged in the location's time zone.
  */

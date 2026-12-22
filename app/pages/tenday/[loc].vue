@@ -3,6 +3,7 @@ import type { DailyForecast } from '#shared/types/weather'
 import { conditionLabel } from '#shared/utils/conditions'
 import { temperatureExtent, upcomingDays } from '#shared/utils/forecast'
 import { formatLocationName } from '#shared/utils/location'
+import { rainAmount } from '#shared/utils/precipitation'
 import { formatMonthDay, relativeDayLabel } from '#shared/utils/time'
 import { formatDuration, uvCategory } from '#shared/utils/units'
 
@@ -36,6 +37,13 @@ useSeoMeta({
     @retry="refresh()"
   >
     <template #default="{ bundle }">
+      <PrecipitationOutlook
+        :hourly="bundle.forecast.hourly"
+        :timezone="timezone"
+        :now="now"
+        :to="sectionPath('hourly')"
+      />
+
       <section class="border border-line bg-raised">
         <details
           v-for="(day, index) in days"
@@ -97,11 +105,7 @@ useSeoMeta({
                   Precipitation
                 </dt>
                 <dd class="text-hi">
-                  {{ format.precipitation(day.precipitationSum) }}
-                  <span
-                    v-if="(day.snowfallSum ?? 0) > 0"
-                    class="text-muted"
-                  >· snow {{ format.snowfall(day.snowfallSum) }}</span>
+                  {{ format.rainAndSnow(rainAmount({ precipitation: day.precipitationSum, rain: day.rainSum, snowfall: day.snowfallSum }), day.snowfallSum) }}
                 </dd>
               </div>
               <div>

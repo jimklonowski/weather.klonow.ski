@@ -125,7 +125,11 @@ export interface HourlyForecast {
   humidity: number | null
   dewPoint: number | null
   precipitationProbability: number | null
+  /** Everything that fell, as liquid: rain plus the water in the snow, mm. */
   precipitation: number | null
+  /** The liquid part alone (rain and showers), mm. */
+  rain: number | null
+  /** Depth of new snow, cm. */
   snowfall: number | null
   cloudCover: number | null
   pressure: number | null
@@ -151,7 +155,11 @@ export interface DailyForecast {
   /** Seconds. */
   daylightDuration: number | null
   uvIndexMax: number | null
+  /** Rain plus the water in the snow, mm. */
   precipitationSum: number | null
+  /** The liquid part alone (rain and showers), mm. */
+  rainSum: number | null
+  /** Depth of new snow, cm. */
   snowfallSum: number | null
   precipitationProbabilityMax: number | null
   windSpeedMax: number | null
@@ -165,6 +173,8 @@ export interface MinutelyPrecipitation {
   time: string
   /** Liquid-equivalent precipitation, mm. */
   precipitation: number | null
+  /** Depth of new snow, cm; what is not snow fell as rain. */
+  snowfall: number | null
 }
 
 export interface Forecast {

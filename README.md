@@ -21,7 +21,9 @@ account.
 ## What it does
 
 - **Today**: current conditions, the next 24 hours, a 10-day outlook, and tiles for wind, humidity,
-  precipitation, visibility, pressure, UV, sun and air quality.
+  precipitation, visibility, pressure, UV, sun and air quality. When rain or snow is on the way, a
+  chart of the next three hours in 15-minute steps shows when it starts, how hard it falls and when
+  it ends (North America and central Europe).
 - **Heads up**: short plain-language notes on the Today page, read from the forecast: when rain starts
   or stops, a sharp temperature drop, a first freeze, wind, UV, fog, poor air, a good evening to open
   the windows. Also what is worth looking up for in the next two nights: eclipses, a full moon, meteor
@@ -30,8 +32,9 @@ account.
   sunset marked between the hours they fall in, and a 48-hour chart of temperature and chance of
   precipitation. Selecting an hour, here or in the strip on Today, opens the rest of what the forecast
   holds for it: gusts, dew point, cloud cover, visibility, pressure and more.
-- **10 Day**: one row per day, each expanding to feels-like range, precipitation, wind, UV, sunrise and
-  sunset.
+- **10 Day**: one row per day, each expanding to feels-like range, rain and snow amounts, wind, UV,
+  sunrise and sunset. Above them, each likely spell of rain or snow in the forecast with when it
+  falls and what it adds up to.
 - **Radar**: an observed NEXRAD loop for the contiguous United States on a vector map, and, as a
   separate and clearly labelled mode, a simulated-reflectivity forecast from the HRRR model, shown at
   the clock times it forecasts. Clear-air returns (insects, birds, ground clutter) are removed from the

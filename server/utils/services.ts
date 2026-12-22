@@ -56,7 +56,7 @@ export const CACHE_TTL = {
  * Part of the cache name for payloads whose stored shape has changed. Raising it stops a new
  * deploy from reading entries an older one wrote, which would lack the new fields.
  */
-const SHAPE = 'v2'
+const SHAPE = 'v3'
 
 /** Nearby visitors share a cache entry: 2 decimals ≈ 1.1 km, 3 ≈ 110 m. */
 function pointKey(latitude: number, longitude: number, digits: number): string {

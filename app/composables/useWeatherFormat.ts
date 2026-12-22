@@ -4,6 +4,7 @@ import {
   formatPercent,
   formatPrecipitation,
   formatPressure,
+  formatRainAndSnow,
   formatSnowfall,
   formatTemperature,
   formatWindSpeed,
@@ -48,6 +49,8 @@ export function useWeatherFormat() {
     pressure: (hpa: Value, withUnit = true) => formatPressure(hpa, settings.units.pressure, withUnit),
     precipitation: (mm: Value, withUnit = true) => formatPrecipitation(mm, settings.units.precipitation, withUnit),
     snowfall: (cm: Value, withUnit = true) => formatSnowfall(cm, settings.units.precipitation, withUnit),
+    /** Rain (mm) and snow depth (cm) as one phrase, each named when both fell. */
+    rainAndSnow: (mm: Value, cm: Value) => formatRainAndSnow(mm, cm, settings.units.precipitation),
     distance: (metres: Value, withUnit = true) => formatDistance(metres, settings.units.distance, withUnit),
     percent: (value: Value) => formatPercent(value),
 

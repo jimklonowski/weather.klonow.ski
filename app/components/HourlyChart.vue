@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { HourlyForecast } from '#shared/types/weather'
+import { rainAmount } from '#shared/utils/precipitation'
 import { formatWeekday, localHour } from '#shared/utils/time'
 
 /**
@@ -63,10 +64,11 @@ const option = computed<ECOption>(() => {
         const hour = first ? hours[first.dataIndex] : undefined
         if (!hour) return ''
         const mark = (color: string) => `<span style="display:inline-block;width:8px;height:8px;background:${color};margin-right:6px"></span>`
+        const falls = (hour.precipitation ?? 0) > 0 || (hour.snowfall ?? 0) > 0
         return [
           `<span style="color:${t.hi}">${label(hour)}</span>`,
           `${mark(c.temp)}Temperature ${format.temperature(hour.temperature)}`,
-          `${mark(c.precip)}Precipitation ${format.percent(hour.precipitationProbability)}`
+          `${mark(c.precip)}Precipitation ${format.percent(hour.precipitationProbability)}${falls ? ` · ${format.rainAndSnow(rainAmount(hour), hour.snowfall)}` : ''}`
         ].join('<br>')
       }
     },

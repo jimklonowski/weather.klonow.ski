@@ -11,6 +11,7 @@ import {
   isValidTimeZone,
   localDateKey,
   localHour,
+  localMinute,
   minutesSince,
   relativeDayLabel,
   timeZoneAbbreviation,
@@ -78,6 +79,13 @@ describe('localDateKey and localHour', () => {
     expect(localHour('2026-12-14T06:00:00Z', CHICAGO)).toBe(0)
     expect(localHour('2026-12-14T20:51:00Z', CHICAGO)).toBe(14)
     expect(localHour('2026-12-14T20:51:00Z', TOKYO)).toBe(5)
+  })
+
+  it('gives the local minute, which a half-hour offset shifts', () => {
+    expect(localMinute('2026-12-14T20:00:00Z', CHICAGO)).toBe(0)
+    expect(localMinute('2026-12-14T20:45:00Z', CHICAGO)).toBe(45)
+    // Newfoundland is three and a half hours behind UTC.
+    expect(localMinute('2026-12-14T20:00:00Z', 'America/St_Johns')).toBe(30)
   })
 })
 

@@ -36,7 +36,8 @@ export const forecastResponse: OpenMeteoForecastResponse = {
   // 15-minute steps are labelled with the end of the period they cover.
   minutely_15: {
     time: [t('2026-12-14T20:45:00Z'), t('2026-12-14T21:00:00Z'), t('2026-12-14T21:15:00Z')],
-    precipitation: [0, 0.3, null]
+    precipitation: [0, 0.3, null],
+    snowfall: [0, 0.21, null]
   },
   hourly: {
     time: [t('2026-12-14T19:00:00Z'), t('2026-12-14T20:00:00Z'), t('2026-12-14T21:00:00Z')],
@@ -46,6 +47,9 @@ export const forecastResponse: OpenMeteoForecastResponse = {
     apparent_temperature: [-3, -3.4, -4.1],
     precipitation_probability: [35, 60, 75],
     precipitation: [0, 0.2, 0.6],
+    // Steady rain and showers arrive apart; the last hour has neither.
+    rain: [0, 0.1, null],
+    showers: [0, 0.2, null],
     weather_code: [3, 71, 73],
     cloud_cover: [95, 100, 100],
     pressure_msl: [1015.1, 1014.6, 1014],
@@ -68,6 +72,8 @@ export const forecastResponse: OpenMeteoForecastResponse = {
     daylight_duration: [32940, 32920],
     uv_index_max: [1.4, 1.6],
     precipitation_sum: [3.8, 0],
+    rain_sum: [0.4, 0],
+    showers_sum: [null, 0],
     snowfall_sum: [4.2, 0],
     precipitation_probability_max: [75, 10],
     wind_speed_10m_max: [28, 18],

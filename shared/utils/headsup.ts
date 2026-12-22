@@ -19,6 +19,8 @@ import type {
   WeatherAlert
 } from '../types/weather'
 import { conditionLabel, isPrecipitating } from './conditions'
+import type { PrecipitationKind } from './precipitation'
+import { isWet, precipitationKind } from './precipitation'
 import { formatHour, formatTime, formatWeekday, localDateKey, localHour } from './time'
 import type { ClockFormat, UnitPreferences } from './units'
 import {
@@ -283,26 +285,8 @@ function upcomingIntervals(hourly: HourlyForecast[], now: number, count: number)
   return intervals
 }
 
-type PrecipitationKind = 'rain' | 'snow' | 'ice' | 'storm'
-
-const ICE: ConditionCode[] = ['freezing-rain', 'freezing-drizzle', 'sleet']
-const STORM: ConditionCode[] = ['thunderstorm', 'thunderstorm-hail']
-const SNOW: ConditionCode[] = ['snow', 'heavy-snow', 'snow-showers']
-
-function precipitationKind(step: HourlyForecast): PrecipitationKind {
-  if (ICE.includes(step.condition)) return 'ice'
-  if (STORM.includes(step.condition)) return 'storm'
-  if (SNOW.includes(step.condition)) return 'snow'
-  return (step.snowfall ?? 0) >= 0.1 && !isPrecipitating(step.condition) ? 'snow' : 'rain'
-}
-
-/** Precipitation is both likely and more than a trace. */
-function isWet(step: HourlyForecast): boolean {
-  const amount = step.precipitation ?? 0
-  const chance = step.precipitationProbability
-  const likely = chance === null ? amount >= 0.2 : chance >= 50 || (chance >= 30 && amount >= 1)
-  return likely && (amount >= 0.1 || (step.snowfall ?? 0) > 0 || isPrecipitating(step.condition))
-}
+// What counts as a wet hour, and of which kind, is shared with the rest of the site: see
+// `precipitation.ts`.
 
 interface Spell {
   wet: boolean

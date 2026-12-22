@@ -105,14 +105,15 @@ useSeoMeta({
                 >
                   Time
                 </th>
-                <!-- On a phone the icon alone names the conditions (the words are still there for a
-                     screen reader): in a mono face "Partly cloudy" is wider than the column, and
-                     ran into the temperature beside it. Wind takes the slack instead. -->
+                <!-- Below a desktop width the icon alone names the conditions (the words are still
+                     there for a screen reader): in a mono face "Partly cloudy" is wider than the
+                     column, and ran into the temperature beside it. Wind takes the slack instead,
+                     so it has no fixed width until the words come back. -->
                 <th
                   scope="col"
-                  class="w-11 p-2 text-start font-medium sm:w-auto"
+                  class="w-11 p-2 text-start font-medium lg:w-auto"
                 >
-                  <span class="max-sm:sr-only">Conditions</span>
+                  <span class="max-lg:sr-only">Conditions</span>
                 </th>
                 <th
                   scope="col"
@@ -128,13 +129,13 @@ useSeoMeta({
                 </th>
                 <th
                   scope="col"
-                  class="w-14 p-2 text-end font-medium sm:w-36"
+                  class="w-16 px-1 py-2 text-end font-medium sm:w-32 sm:px-2 md:w-36"
                 >
                   Precip
                 </th>
                 <th
                   scope="col"
-                  class="py-2 ps-2 pe-3.5 text-end font-medium sm:w-40 md:pe-2"
+                  class="py-2 ps-2 pe-3.5 text-end font-medium md:pe-2 lg:w-40"
                 >
                   Wind
                 </th>
@@ -192,7 +193,7 @@ useSeoMeta({
                         decorative
                         class="size-7"
                       />
-                      <span class="text-body max-sm:sr-only">{{ conditionLabel(row.hour.condition, row.hour.isDay) }}</span>
+                      <span class="text-body max-lg:sr-only">{{ conditionLabel(row.hour.condition, row.hour.isDay) }}</span>
                     </span>
                   </td>
                   <td class="px-2 py-1.5 text-end num-display text-title">
@@ -201,11 +202,26 @@ useSeoMeta({
                   <td class="hidden px-2 py-1.5 text-end text-muted sm:table-cell">
                     {{ format.temperature(row.hour.apparentTemperature) }}
                   </td>
-                  <td class="px-2 py-1.5 text-end whitespace-nowrap">
+                  <!-- Less padding on a phone: a snowflake and an amount have to fit under the chance. -->
+                  <td class="px-1 py-1.5 text-end whitespace-nowrap sm:px-2">
                     <span :class="(row.hour.precipitationProbability ?? 0) >= 20 ? 'text-accent' : 'text-muted'">{{ format.percent(row.hour.precipitationProbability) }}</span>
+                    <!-- The amount in the hour's own terms: the depth of snow, or else the liquid.
+                         On a phone it goes under the chance. -->
                     <span
-                      v-if="(row.hour.precipitation ?? 0) > 0"
-                      class="ms-1 hidden text-meta text-muted sm:inline"
+                      v-if="(row.hour.snowfall ?? 0) > 0"
+                      class="block text-meta text-muted sm:ms-1 sm:inline"
+                    >
+                      <UIcon
+                        name="i-lucide-snowflake"
+                        aria-hidden="true"
+                        class="size-3 align-[-1px]"
+                      />
+                      <span class="sr-only">snow</span>
+                      {{ format.snowfall(row.hour.snowfall) }}
+                    </span>
+                    <span
+                      v-else-if="(row.hour.precipitation ?? 0) > 0"
+                      class="block text-meta text-muted sm:ms-1 sm:inline"
                     >{{ format.precipitation(row.hour.precipitation) }}</span>
                   </td>
                   <td class="py-1.5 ps-2 pe-3.5 text-end whitespace-nowrap text-body md:pe-2">
@@ -228,8 +244,8 @@ useSeoMeta({
                     :colspan="columnCount"
                     class="px-3.5 py-4 sm:px-5"
                   >
-                    <!-- The table drops the words for the conditions on a phone; say them here. -->
-                    <p class="mb-3 text-body sm:hidden">
+                    <!-- The table drops the words for the conditions on a narrow screen; say them here. -->
+                    <p class="mb-3 text-body lg:hidden">
                       {{ conditionLabel(row.hour.condition, row.hour.isDay) }}
                     </p>
                     <HourDetail :hour="row.hour" />

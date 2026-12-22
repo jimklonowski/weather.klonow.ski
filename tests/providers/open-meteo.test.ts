@@ -82,17 +82,23 @@ describe('normalizeForecast', () => {
       sunset: '2026-12-14T22:20:00.000Z',
       daylightDuration: 32940,
       precipitationSum: 3.8,
+      rainSum: 0.4,
       snowfallSum: 4.2,
       precipitationProbabilityMax: 75,
       windDirectionDominant: 290
     })
   })
 
-  it('keeps 15-minute precipitation, labelled by the end of each period', () => {
+  it('adds showers to rain, and has no rain figure when neither was reported', () => {
+    expect(forecast.hourly.map(hour => hour.rain)).toEqual([0, 0.3, null])
+    expect(forecast.daily.map(day => day.rainSum)).toEqual([0.4, 0])
+  })
+
+  it('keeps 15-minute precipitation and snowfall, labelled by the end of each period', () => {
     expect(forecast.minutely).toEqual([
-      { time: '2026-12-14T20:45:00.000Z', precipitation: 0 },
-      { time: '2026-12-14T21:00:00.000Z', precipitation: 0.3 },
-      { time: '2026-12-14T21:15:00.000Z', precipitation: null }
+      { time: '2026-12-14T20:45:00.000Z', precipitation: 0, snowfall: 0 },
+      { time: '2026-12-14T21:00:00.000Z', precipitation: 0.3, snowfall: 0.21 },
+      { time: '2026-12-14T21:15:00.000Z', precipitation: null, snowfall: null }
     ])
   })
 

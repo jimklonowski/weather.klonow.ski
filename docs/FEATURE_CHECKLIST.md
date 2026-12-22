@@ -127,6 +127,7 @@ Not built: pollen, and a one-line heads-up on each saved place on the landing pa
 - [x] Forecast transformations
 - [x] Location tokens, condition mapping, cache freshness
 - [x] Heads-up rules (when each fires and when it stays quiet)
+- [x] Precipitation: 15-minute intensity and timing, spells of rain and snow with their totals
 - [x] Sky events, Kp forecast and orbital element normalization, space station passes
 
 ### Delivery
@@ -161,10 +162,21 @@ Not built: pollen, and a one-line heads-up on each saved place on the landing pa
 - [ ] Air Quality page (pollutants, hourly AQI forecast)
 - [ ] Astronomy page (sun, moon, twilight) — the sky events behind the heads-up notes are computed
   already; there is no page for them
+- [ ] Official worded forecast on Today for US places (the NWS narrative for each period)
 - [ ] Alert detail pages with their own URLs
 - [ ] Reverse geocoding outside the US (needs an additional provider)
-- [~] Precipitation "next hour" summary — the heads-up note says when rain starts or stops; there is
-  no minute-by-minute chart
+- [x] Precipitation over the next three hours on Today, in 15-minute bars graded light, moderate and
+  heavy, with a sentence on when it starts or ends and what it adds up to — seen with live rain
+  and live snow. Shown only when something is expected, and only where the forecast has real
+  15-minute data (North America, central Europe). A chart holding both rain and snow bars has not
+  come up
+- [x] "Rain and snow ahead" on 10 Day: each likely spell in the forecast with when it falls, its
+  total and its highest chance, linked to that day's hours — seen with live rain, snow and a
+  rain-and-snow mix. Freezing rain, thunderstorms and a spell running past the end of the forecast
+  are unit-tested and have not come up
+- [x] Rain and snow told apart wherever an amount is shown (hour detail, 10 Day detail), and
+  amounts in the Hourly table at phone width — seen with live data; the table measured for
+  overflow from 360 to 1440 px. The amount added to the hourly chart's tooltip has not been viewed
 
 ## P4 — Analysis and news
 

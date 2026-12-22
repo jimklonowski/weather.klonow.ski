@@ -40,6 +40,13 @@ useSeoMeta({
         :now="now"
       />
 
+      <PrecipitationNowcast
+        :minutely="bundle.forecast.minutely"
+        :timezone="timezone"
+        :now="now"
+        :to="sectionPath('radar')"
+      />
+
       <HourlyStrip
         :hours="hours"
         :timezone="timezone"

@@ -153,6 +153,18 @@ export function formatSnowfall(cm: number | null | undefined, unit: Precipitatio
   return withUnit ? `${text} ${SNOWFALL_UNIT_LABELS[unit]}` : text
 }
 
+/**
+ * Rain and snow told apart: `0.25 in` for rain alone (or none), `1.2 in snow` for snow alone,
+ * `0.10 in rain · 1.2 in snow` when both fell. Rain in mm, snow depth in cm.
+ */
+export function formatRainAndSnow(rain: number | null | undefined, snowfall: number | null | undefined, unit: PrecipitationUnit): string {
+  if (isMissing(rain) && isMissing(snowfall)) return EM_DASH
+  const snow = !isMissing(snowfall) && snowfall > 0
+  if (snow && !isMissing(rain) && rain > 0) return `${formatPrecipitation(rain, unit)} rain · ${formatSnowfall(snowfall, unit)} snow`
+  if (snow) return `${formatSnowfall(snowfall, unit)} snow`
+  return formatPrecipitation(rain ?? 0, unit)
+}
+
 /** Visibility and other distances. Short distances keep one decimal. */
 export function formatDistance(metres: number | null | undefined, unit: DistanceUnit, withUnit = true): string {
   if (isMissing(metres)) return EM_DASH

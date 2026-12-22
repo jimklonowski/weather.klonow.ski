@@ -38,7 +38,7 @@ export const openMeteoForecast: ForecastProvider = {
         current: FORECAST_FIELDS.current.join(','),
         hourly: FORECAST_FIELDS.hourly.join(','),
         daily: FORECAST_FIELDS.daily.join(','),
-        ...(hasNativeMinutely(point) ? { minutely_15: 'precipitation', forecast_minutely_15: MINUTELY_STEPS } : {}),
+        ...(hasNativeMinutely(point) ? { minutely_15: FORECAST_FIELDS.minutely.join(','), forecast_minutely_15: MINUTELY_STEPS } : {}),
         ...auth
       }
     })

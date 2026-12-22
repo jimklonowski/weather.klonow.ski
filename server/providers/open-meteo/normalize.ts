@@ -61,16 +61,26 @@ export const FORECAST_FIELDS = {
   ],
   hourly: [
     'temperature_2m', 'relative_humidity_2m', 'dew_point_2m', 'apparent_temperature',
-    'precipitation_probability', 'precipitation', 'snowfall', 'weather_code', 'cloud_cover',
+    'precipitation_probability', 'precipitation', 'rain', 'showers', 'snowfall', 'weather_code', 'cloud_cover',
     'pressure_msl', 'visibility', 'wind_speed_10m', 'wind_direction_10m', 'wind_gusts_10m', 'uv_index', 'is_day'
   ],
   daily: [
     'weather_code', 'temperature_2m_max', 'temperature_2m_min', 'apparent_temperature_max',
     'apparent_temperature_min', 'sunrise', 'sunset', 'daylight_duration', 'uv_index_max',
-    'precipitation_sum', 'snowfall_sum', 'precipitation_probability_max', 'wind_speed_10m_max',
-    'wind_gusts_10m_max', 'wind_direction_10m_dominant'
-  ]
+    'precipitation_sum', 'rain_sum', 'showers_sum', 'snowfall_sum', 'precipitation_probability_max',
+    'wind_speed_10m_max', 'wind_gusts_10m_max', 'wind_direction_10m_dominant'
+  ],
+  minutely: ['precipitation', 'snowfall']
 } as const
+
+/**
+ * The API splits liquid precipitation into steady rain and convective showers. Nothing here tells
+ * them apart, so they are added; null only when neither was reported.
+ */
+function liquid(rain: number | null, showers: number | null): number | null {
+  if (rain === null && showers === null) return null
+  return Math.round(((rain ?? 0) + (showers ?? 0)) * 100) / 100
+}
 
 export const AIR_QUALITY_FIELDS = [
   'us_aqi', 'european_aqi', 'pm10', 'pm2_5', 'carbon_monoxide', 'nitrogen_dioxide', 'sulphur_dioxide', 'ozone'
@@ -103,7 +113,7 @@ export function normalizeMinutely(minutely: OpenMeteoForecastResponse['minutely_
   const steps: MinutelyPrecipitation[] = []
   minutely.time.forEach((seconds, i) => {
     const time = unixToIso(seconds)
-    if (time) steps.push({ time, precipitation: at(minutely.precipitation, i) })
+    if (time) steps.push({ time, precipitation: at(minutely.precipitation, i), snowfall: at(minutely.snowfall, i) })
   })
   return steps
 }
@@ -124,6 +134,7 @@ export function normalizeHourly(hourly: OpenMeteoForecastResponse['hourly']): Ho
       dewPoint: at(hourly.dew_point_2m, i),
       precipitationProbability: at(hourly.precipitation_probability, i),
       precipitation: at(hourly.precipitation, i),
+      rain: liquid(at(hourly.rain, i), at(hourly.showers, i)),
       snowfall: at(hourly.snowfall, i),
       cloudCover: at(hourly.cloud_cover, i),
       pressure: at(hourly.pressure_msl, i),
@@ -157,6 +168,7 @@ export function normalizeDaily(daily: OpenMeteoForecastResponse['daily'], timezo
       daylightDuration: at(daily.daylight_duration, i),
       uvIndexMax: at(daily.uv_index_max, i),
       precipitationSum: at(daily.precipitation_sum, i),
+      rainSum: liquid(at(daily.rain_sum, i), at(daily.showers_sum, i)),
       snowfallSum: at(daily.snowfall_sum, i),
       precipitationProbabilityMax: at(daily.precipitation_probability_max, i),
       windSpeedMax: at(daily.wind_speed_10m_max, i),

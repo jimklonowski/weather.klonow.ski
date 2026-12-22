@@ -14,6 +14,7 @@ import {
   formatPercent,
   formatPrecipitation,
   formatPressure,
+  formatRainAndSnow,
   formatSnowfall,
   formatTemperature,
   formatWindSpeed,
@@ -136,6 +137,24 @@ describe('formatSnowfall', () => {
   it('converts centimetres to inches, or keeps centimetres', () => {
     expect(formatSnowfall(2.54, 'in')).toBe('1.0 in')
     expect(formatSnowfall(3, 'mm')).toBe('3.0 cm')
+  })
+})
+
+describe('formatRainAndSnow', () => {
+  it('gives rain alone as a bare amount', () => {
+    expect(formatRainAndSnow(2.54, 0, 'in')).toBe('0.10 in')
+    expect(formatRainAndSnow(2.54, null, 'mm')).toBe('2.5 mm')
+    expect(formatRainAndSnow(0, 0, 'in')).toBe('0.00 in')
+  })
+
+  it('names snow, and names both when both fell', () => {
+    expect(formatRainAndSnow(0, 2.54, 'in')).toBe('1.0 in snow')
+    expect(formatRainAndSnow(null, 3, 'mm')).toBe('3.0 cm snow')
+    expect(formatRainAndSnow(2.54, 2.54, 'in')).toBe('0.10 in rain · 1.0 in snow')
+  })
+
+  it('shows a dash when neither is known', () => {
+    expect(formatRainAndSnow(null, null, 'in')).toBe('—')
   })
 })
 
