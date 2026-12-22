@@ -1,6 +1,6 @@
 {
   "name": "weather-klonow-ski",
-  "version": "2026.12.22",
+  "version": "2026.12.22b",
   "description": "Weather Forecast",
   "author": "Jim Klonowski <jim@jimklonowski.com>",
   "private": true,
@@ -22,7 +22,7 @@
   },
   "dependencies": {
     "@iconify-json/meteocons": "^1.2.5",
-    "@klonowski/base": "github:jimklonowski/base.klonow.ski#2026.12.22",
+    "@klonowski/base": "github:jimklonowski/base.klonow.ski#2026.12.22b",
     "@nuxt/ui": "^4.13.3",
     "@pinia/nuxt": "^1.0.4",
     "astronomy-engine": "^2.1.19",
