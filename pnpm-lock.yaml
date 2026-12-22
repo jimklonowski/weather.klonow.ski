@@ -225,8 +225,8 @@ importers:
         specifier: ^1.2.5
         version: 1.2.5
       '@klonowski/base':
-        specifier: github:jimklonowski/base.klonow.ski#2026.12.17b
-        version: https://codeload.github.com/jimklonowski/base.klonow.ski/tar.gz/c5c31eb412d0fd587342e8c3c8100d2808bf6f7d(6b60e942a69c5ce7da09ad6e00950ccd)
+        specifier: github:jimklonowski/base.klonow.ski#2026.12.22
+        version: https://codeload.github.com/jimklonowski/base.klonow.ski/tar.gz/d68ccb6a569dde2e4d23cab55d1aa4a611201a0b(6b60e942a69c5ce7da09ad6e00950ccd)
       '@nuxt/ui':
         specifier: ^4.13.3
         version: 4.13.3(8b52584eb2db2be06ea56ac5b4e5c9c4)
@@ -805,8 +805,8 @@ packages:
     resolution: {integrity: sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ==}
     engines: {node: '>=18.18'}
 
-  '@iconify-json/lucide@1.2.167':
-    resolution: {integrity: sha512-fuH9gYJXaLN8TcoyhrOg4jhkHaXE0IpneKZ5mNeuXgNPkmGNY1x9qopmC1h04cNS9WfXYdWFVZsnypVg3cM/2A==}
+  '@iconify-json/lucide@1.2.168':
+    resolution: {integrity: sha512-wxyPaFU/mjTz+3AKZN+bgXshr1bV/t+sHOz4F84NeKDB8w6zkVQPTTefnHuT08DaJL/xWbZGbXPjZ6jc8etIfA==}
 
   '@iconify-json/meteocons@1.2.5':
     resolution: {integrity: sha512-JaSAL4y7n1eM1HKzhHfIWweTvWLYkvBYss1prn/SrdeJA3XPaCm0WYlG62Vsp9EG2/TdeLMNSgtL1WZz+Fo8bA==}
@@ -1027,9 +1027,9 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
-  '@klonowski/base@https://codeload.github.com/jimklonowski/base.klonow.ski/tar.gz/c5c31eb412d0fd587342e8c3c8100d2808bf6f7d':
-    resolution: {gitHosted: true, integrity: sha512-A9lDbPo/HYlpd9XD1MrBVMeNLR6LqRS2wNvCWmn96ukb++Xv617i/8LxOv+BkXyjQbhFzDpQZ0fyrBPIkYxZJw==, tarball: https://codeload.github.com/jimklonowski/base.klonow.ski/tar.gz/c5c31eb412d0fd587342e8c3c8100d2808bf6f7d}
-    version: 2026.12.17b
+  '@klonowski/base@https://codeload.github.com/jimklonowski/base.klonow.ski/tar.gz/d68ccb6a569dde2e4d23cab55d1aa4a611201a0b':
+    resolution: {gitHosted: true, integrity: sha512-S6OzwUYD77/m2H1FgpK0T5bdulTRPA0p/3w6jcQDi9+796AJntJ6BQnk5xR2r/s/l+U7YjvXxAKvI5Ek4nQuuw==, tarball: https://codeload.github.com/jimklonowski/base.klonow.ski/tar.gz/d68ccb6a569dde2e4d23cab55d1aa4a611201a0b}
+    version: 2026.12.22
     engines: {node: ^22.22.3 || ^24.15.0}
     peerDependencies:
       nuxt: ^4.7.0
@@ -5739,7 +5739,7 @@ snapshots:
 
   '@humanwhocodes/retry@0.4.3': {}
 
-  '@iconify-json/lucide@1.2.167':
+  '@iconify-json/lucide@1.2.168':
     dependencies:
       '@iconify/types': 2.0.0
 
@@ -5917,9 +5917,9 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@klonowski/base@https://codeload.github.com/jimklonowski/base.klonow.ski/tar.gz/c5c31eb412d0fd587342e8c3c8100d2808bf6f7d(6b60e942a69c5ce7da09ad6e00950ccd)':
+  '@klonowski/base@https://codeload.github.com/jimklonowski/base.klonow.ski/tar.gz/d68ccb6a569dde2e4d23cab55d1aa4a611201a0b(6b60e942a69c5ce7da09ad6e00950ccd)':
     dependencies:
-      '@iconify-json/lucide': 1.2.167
+      '@iconify-json/lucide': 1.2.168
       '@nuxt/eslint': 1.17.0(@nuxt/schema@4.7.1)(@typescript-eslint/utils@8.76.0(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(@vue/compiler-sfc@3.5.47)(confbox@0.3.2)(crossws@0.4.17(srvx@1.0.8))(dotenv@17.4.2)(esbuild@0.28.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(rolldown@1.3.4)(rollup@4.68.8)(srvx@1.0.8)(supports-color@10.2.2)(typescript@6.0.3)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(vite@8.4.0(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)))(vite@8.4.0(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
       '@nuxt/ui': 4.13.3(8b52584eb2db2be06ea56ac5b4e5c9c4)
       '@vueuse/core': 15.1.0(vue@3.5.47(typescript@6.0.3))

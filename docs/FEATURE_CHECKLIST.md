@@ -136,8 +136,8 @@ Not built: pollen, and a one-line heads-up on each saved place on the landing pa
 - [x] Local HTTPS development on a custom hostname
 - [x] README: setup, configuration, deployment, attribution
 - [x] First deploy
-- [ ] Custom domain attached to the Worker
-- [ ] `NUXT_UPSTREAM_USER_AGENT` set on the Worker (`/api/health` reports `upstreamIdentified`)
+- [x] Custom domain attached to the Worker
+- [x] `NUXT_UPSTREAM_USER_AGENT` set on the Worker (`/api/health` reports `upstreamIdentified`)
 
 ## P2 — Radar
 
