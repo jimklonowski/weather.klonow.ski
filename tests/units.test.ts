@@ -9,6 +9,7 @@ import {
   convertWind,
   defaultUnitsForCountry,
   fahrenheitToCelsius,
+  formatConcentration,
   formatDistance,
   formatDuration,
   formatPercent,
@@ -163,6 +164,14 @@ describe('formatDistance', () => {
     expect(formatDistance(16093.44, 'mi')).toBe('10 mi')
     expect(formatDistance(800, 'km')).toBe('0.8 km')
     expect(formatDistance(4000, 'mi')).toBe('2.5 mi')
+  })
+})
+
+describe('formatConcentration', () => {
+  it('keeps one decimal under 10 and none above', () => {
+    expect(formatConcentration(8.44)).toBe('8.4')
+    expect(formatConcentration(212.6)).toBe('213')
+    expect(formatConcentration(null)).toBe('—')
   })
 })
 

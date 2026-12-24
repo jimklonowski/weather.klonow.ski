@@ -59,6 +59,7 @@ useSeoMeta({
           :timezone="timezone"
           :now="now"
           :to="sectionPath('tenday')"
+          :hourly-to="sectionPath('hourly')"
         />
         <ConditionsGrid
           :bundle="bundle"

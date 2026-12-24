@@ -173,6 +173,12 @@ export function formatDistance(metres: number | null | undefined, unit: Distance
   return withUnit ? `${text} ${DISTANCE_UNIT_LABELS[unit]}` : text
 }
 
+/** A pollutant's concentration, µg/m³. Small amounts keep one decimal. */
+export function formatConcentration(value: number | null | undefined): string {
+  if (isMissing(value)) return EM_DASH
+  return value < 10 ? String(roundTo(value, 1)) : String(roundTo(value))
+}
+
 export function formatPercent(value: number | null | undefined): string {
   if (isMissing(value)) return EM_DASH
   return `${roundTo(value)}%`

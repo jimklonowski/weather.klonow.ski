@@ -19,6 +19,10 @@ const trend = computed(() => pressureTrend(props.bundle.forecast.hourly, props.n
 const uv = computed(() => uvCategory(current.value.uvIndex))
 const aqi = computed(() => usAqiCategory(props.bundle.airQuality?.usAqi))
 
+/** The panel the air quality tile opens: the day's index and the pollutants behind it. */
+const airPanelId = useId()
+const airOpen = ref(false)
+
 function estimated(...fields: ConditionField[]): boolean {
   return fields.some(field => resolved.value.estimated.includes(field))
 }
@@ -139,6 +143,10 @@ const TREND_ICON = { rising: 'i-lucide-trending-up', falling: 'i-lucide-trending
       <MetricTile
         label="Air quality"
         icon="i-lucide-leaf"
+        :expandable="Boolean(bundle.airQuality)"
+        :expanded="airOpen"
+        :controls="airOpen ? airPanelId : undefined"
+        @toggle="airOpen = !airOpen"
       >
         {{ bundle.airQuality?.usAqi ?? '—' }}
         <span
@@ -150,6 +158,19 @@ const TREND_ICON = { rising: 'i-lucide-trending-up', falling: 'i-lucide-trending
           <span v-else>Not available right now</span>
         </template>
       </MetricTile>
+
+      <!-- Under the tiles at their full width: the air quality tile is the last of them. -->
+      <div
+        v-if="airOpen && bundle.airQuality"
+        :id="airPanelId"
+        class="col-span-full border border-line-soft bg-inset px-3.5 py-4 sm:px-5"
+      >
+        <AirQualityDetail
+          :air-quality="bundle.airQuality"
+          :timezone="timezone"
+          :now="now"
+        />
+      </div>
     </div>
   </section>
 </template>
