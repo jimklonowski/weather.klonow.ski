@@ -8,8 +8,7 @@ export default defineNuxtConfig({
   extends: ['@klonowski/base'],
 
   modules: [
-    '@pinia/nuxt',
-    'nuxt-echarts'
+    '@pinia/nuxt'
   ],
 
   devtools: {
@@ -33,7 +32,7 @@ export default defineNuxtConfig({
     eslint: {
       // The base layer's component classes (its theme.css, `@layer components`). They are real,
       // but they are not utilities, so `no-unknown-classes` cannot find them in Tailwind's own list.
-      ignore: ['^tui-(?:label|btn|btn-accent)$', '^num-display$', '^glow-dot$'],
+      ignore: ['^tui-(?:label|btn|btn-accent)$', '^num-display$', '^glow-dot$', '^chart-touch$'],
       rules: {
         'no-unknown-classes': 'error',
         'no-conflicting-classes': 'error',
@@ -62,13 +61,6 @@ export default defineNuxtConfig({
     storage: {
       cache: { driver: 'cloudflare-kv-binding', binding: 'CACHE' }
     }
-  },
-
-  // Only the chart types and parts the app uses, to keep the client bundle small.
-  echarts: {
-    renderer: 'svg',
-    charts: ['LineChart', 'BarChart'],
-    components: ['GridComponent', 'TooltipComponent', 'AxisPointerComponent']
   },
 
   // The layer bundles `lucide`; this app also draws its weather icons from `meteocons`, so the

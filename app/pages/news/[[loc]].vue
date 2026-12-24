@@ -11,7 +11,7 @@ import { formatRelativeTime } from '#shared/utils/time'
 
 const route = useRoute()
 const locations = useLocationsStore()
-const now = useNow()
+const now = useSuiteNow()
 
 const token = computed(() => typeof route.params.loc === 'string' && route.params.loc ? route.params.loc : null)
 

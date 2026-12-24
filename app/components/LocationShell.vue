@@ -15,7 +15,7 @@ defineEmits<{ retry: [] }>()
 
 const locations = useLocationsStore()
 const format = useWeatherFormat()
-const now = useNow()
+const now = useSuiteNow()
 const toast = useToast()
 
 const { alerts, pending: alertsPending } = useLiveAlerts(toRef(props, 'bundle'))

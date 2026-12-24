@@ -8,7 +8,7 @@ import { formatMonthDay, relativeDayLabel } from '#shared/utils/time'
 const { data, error, refresh } = await useWeatherBundle()
 throwIfLocationNotFound(error.value)
 
-const now = useNow()
+const now = useSuiteNow()
 const format = useWeatherFormat()
 const { sectionPath } = useLocationNav()
 

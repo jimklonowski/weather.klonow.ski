@@ -33,7 +33,7 @@ const WARNING_KEY: { kind: WarningKind, label: string, swatch: string }[] = [
 const route = useRoute()
 const locations = useLocationsStore()
 const format = useWeatherFormat()
-const now = useNow()
+const now = useSuiteNow()
 
 const token = computed(() => typeof route.params.loc === 'string' && route.params.loc ? route.params.loc : null)
 

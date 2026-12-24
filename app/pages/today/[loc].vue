@@ -6,7 +6,7 @@ const { data, error, refresh } = await useWeatherBundle()
 throwIfLocationNotFound(error.value)
 
 const { sectionPath } = useLocationNav()
-const now = useNow()
+const now = useSuiteNow()
 
 const hours = computed(() => data.value ? upcomingHours(data.value.forecast.hourly, now.value, 24) : [])
 const days = computed(() => data.value ? upcomingDays(data.value.forecast.daily, now.value, data.value.forecast.timezone, 10) : [])

@@ -8,7 +8,7 @@ import { formatRelativeTime } from '#shared/utils/time'
  */
 
 const route = useRoute()
-const now = useNow()
+const now = useSuiteNow()
 const { activeToken, sectionPath } = useLocationNav()
 
 const id = computed(() => String(route.params.id ?? ''))

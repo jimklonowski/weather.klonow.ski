@@ -8,7 +8,7 @@ import { formatLongDate, relativeDayLabel } from '#shared/utils/time'
 const { data, error, refresh } = await useWeatherBundle()
 throwIfLocationNotFound(error.value)
 
-const now = useNow()
+const now = useSuiteNow()
 const format = useWeatherFormat()
 
 const timezone = computed(() => data.value?.forecast.timezone ?? 'UTC')
